@@ -91,9 +91,9 @@ func (r *Registry) schedule(t core.Target) {
 	ctx, cancel := context.WithCancel(r.ctx)
 	r.jobs[t.ID] = job{target: t, cancel: cancel}
 	interval := time.Duration(t.Interval) * time.Second
-	initial := core.Reading{Device: core.Device{ID: t.ID, Name: t.Name, Address: t.Host, Site: t.Site, Kind: "service", Source: strings.ToUpper(t.Protocol), Status: "unknown", Message: "Erste Abfrage läuft"}}
+	initial := core.Reading{Device: core.Device{ID: t.ID, Name: t.Name, Address: t.Host, Site: t.Site, Kind: "service", Source: strings.ToUpper(t.Protocol), Status: "unknown", Message: "Waiting for the first poll"}}
 	if t.Parent != "" {
-		initial.Links = []core.Link{{From: t.Parent, To: t.ID, Source: "Konfiguration"}}
+		initial.Links = []core.Link{{From: t.Parent, To: t.ID, Source: "Configured"}}
 	}
 	if err := r.engine.stage(initial, interval); err != nil {
 		log.Printf("target initialization: %v", err)
@@ -131,7 +131,7 @@ func (r *Registry) schedule(t core.Target) {
 func pollTarget(parent context.Context, t core.Target, interval time.Duration) core.Reading {
 	secret, err := readSecret(t)
 	if err != nil {
-		return core.Reading{Device: core.Device{ID: t.ID, Name: t.Name, Site: t.Site, Address: t.Host, Status: "unknown", Source: "SNMP", Message: "Zugangsdaten fehlen oder sind gesperrt"}}
+		return core.Reading{Device: core.Device{ID: t.ID, Name: t.Name, Site: t.Site, Address: t.Host, Status: "unknown", Source: "SNMP", Message: "Credentials are missing or locked"}}
 	}
 	ctx, cancel := context.WithTimeout(parent, min(20*time.Second, interval-time.Second))
 	defer cancel()
@@ -143,13 +143,13 @@ func bad(message string) error { return fmt.Errorf("%w: %s", ErrInvalid, message
 // only be enrolled by an operator through the file import path.
 func (r *Registry) Add(in core.Enrollment) (string, error) {
 	if in.Target.Profile != "" {
-		return "", bad("Umgebungsprofile nur beim lokalen Import erlaubt")
+		return "", bad("environment profiles require a local import")
 	}
 	return r.add(in)
 }
 func (r *Registry) Import(t core.Target) (string, error) {
 	if t.Protocol == "snmp" && t.Profile == "" {
-		return "", bad("Import benötigt ein SNMP-Profil")
+		return "", bad("SNMP imports require a credential profile")
 	}
 	return r.add(core.Enrollment{Target: t})
 }
@@ -163,7 +163,7 @@ func (r *Registry) add(in core.Enrollment) (string, error) {
 			return "", bad(err.Error())
 		}
 	} else if _, err := readSecret(t); err != nil {
-		return "", bad("Umgebungsprofil ist nicht vollständig")
+		return "", bad("incomplete environment profile")
 	}
 	t.ID = "host-" + rand.Text()
 	r.mu.Lock()
@@ -173,16 +173,16 @@ func (r *Registry) add(in core.Enrollment) (string, error) {
 	}
 	if t.Parent != "" && t.Parent != "local" {
 		if _, ok := r.jobs[t.Parent]; !ok {
-			return "", bad("übergeordnetes Gerät fehlt")
+			return "", bad("parent device not found")
 		}
 	}
 	for _, existing := range r.jobs {
 		if strings.EqualFold(t.Name, existing.target.Name) && strings.EqualFold(t.Site, existing.target.Site) {
-			return "", bad("Gerätename an diesem Standort schon vorhanden")
+			return "", bad("a device with this name already exists at this site")
 		}
 	}
 	if len(r.jobs) >= 256 {
-		return "", bad("Grenze für lokale Ziele erreicht")
+		return "", bad("the limit of 256 local targets has been reached")
 	}
 	key := t.Protocol == "snmp" && t.Profile == ""
 	if key {
@@ -191,7 +191,7 @@ func (r *Registry) add(in core.Enrollment) (string, error) {
 			return "", err
 		}
 		if err := keyring.Set(keyService, credentialID(t), string(payload)); err != nil {
-			return "", bad("Betriebssystem-Schlüsselbund nicht verfügbar. Kein Kennwort gespeichert.")
+			return "", bad("the system keyring is unavailable. Credentials were not saved.")
 		}
 	}
 	if err := r.engine.store.AddTarget(t, time.Now().Unix()); err != nil {
@@ -215,7 +215,7 @@ func (r *Registry) Remove(id string) error {
 	}
 	for _, child := range r.jobs {
 		if child.target.Parent == id {
-			return bad("zuerst untergeordnete Ziele entfernen")
+			return bad("remove child targets first")
 		}
 	}
 	if err := r.engine.remove(j.target); err != nil {
@@ -226,7 +226,7 @@ func (r *Registry) Remove(id string) error {
 	if j.target.Protocol == "snmp" && j.target.Profile == "" {
 		err := keyring.Delete(keyService, credentialID(j.target))
 		if err != nil && !errors.Is(err, keyring.ErrNotFound) {
-			return bad("Ziel entfernt. Eintrag im Schlüsselbund konnte nicht gelöscht werden.")
+			return bad("target removed, but the keyring entry could not be deleted.")
 		}
 	}
 	return nil

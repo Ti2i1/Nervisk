@@ -6,7 +6,7 @@
  import {num,stamp,errorText} from './format'
  let {snapshot,notify,openDevice}:{snapshot:Snapshot;notify:(msg:string)=>void;openDevice:(d:Device)=>void}=$props()
  let hours=$state(24),report=$state.raw<Report>(),error=$state('')
- const ranges=[{h:24,name:'24 Std.'},{h:168,name:'7 Tage'},{h:720,name:'30 Tage'}]
+ const ranges=[{h:24,name:'24 hr'},{h:168,name:'7 days'},{h:720,name:'30 days'}]
  function total(bins:Health[]){
   const value:Health={up:0,down:0,unknown:0,maintenance:0,timed:0,milliseconds:0,sent:0,received:0}
   for(const sample of bins)for(const key of Object.keys(value) as (keyof Health)[])value[key]+=sample[key]
@@ -22,11 +22,11 @@
   if(h.maintenance&&!h.up)return 'maintenance'
   return h.up?'good':'missing'
  }
- const ratio=(h:Health)=>h.up+h.down?num(h.up*100/(h.up+h.down),2)+' %':'–'
+ const ratio=(h:Health)=>h.up+h.down?num(h.up*100/(h.up+h.down),2)+'%':'–'
  const delay=(h:Health)=>h.timed?num(h.milliseconds/h.timed,2)+' ms':'–'
- const loss=(h:Health)=>h.sent?num(Math.max(0,100-100*h.received/h.sent),1)+' %':'–'
+ const loss=(h:Health)=>h.sent?num(Math.max(0,100-100*h.received/h.sent),1)+'%':'–'
  function title(h:Health,i:number){
-  return stamp(report!.start+i*report!.step)+' · '+h.up+' erfolgreich · '+h.down+' fehlgeschlagen · '+h.maintenance+' Wartung · '+h.unknown+' unbekannt'
+  return stamp(report!.start+i*report!.step)+' · '+h.up+' passed · '+h.down+' failed · '+h.maintenance+' Maintenance · '+h.unknown+' unknown'
  }
  $effect(()=>{
   let stale=false
@@ -40,21 +40,21 @@
   for(const {d,all:h} of rows){
    lines.push([snapshot.mode,d.id,csvCell(d.name),iso(report.start),iso(snapshot.time),h.up,h.down,h.unknown,h.maintenance,h.timed?(h.milliseconds/h.timed).toFixed(3):'',h.sent,h.received].join(','))
   }
-  try{if(await api.save(lines.join('\r\n')+'\r\n','Verfügbarkeit-'+snapshot.mode))notify('Bericht exportiert')}catch(e){notify(errorText(e))}
+  try{if(await api.save(lines.join('\r\n')+'\r\n','Availability-'+snapshot.mode))notify('Report exported')}catch(e){notify(errorText(e))}
  }
 </script>
 <section class="panel">
  <div class="panelhead">
-  <h2 class="row"><CalendarDays size={17}/>Erreichbarkeit</h2>
+  <h2 class="row"><CalendarDays size={17}/>Reachability</h2>
   <div class="tabs">{#each ranges as range}<button class={{active:hours===range.h}} onclick={()=>{hours=range.h;report=undefined}}>{range.name}</button>{/each}</div>
-  <button class="btn" disabled={!report} onclick={download}><Download size={15}/>Bericht als CSV</button>
+  <button class="btn" disabled={!report} onclick={download}><Download size={15}/>Export report</button>
  </div>
  {#if error}<div class="notice">{error}</div>
  {:else if report}
-  <p>{stamp(report.start)} – {stamp(snapshot.time)} · Ein Feld entspricht {report.step===3600?'einer Stunde':report.step===86400?'einem Tag':'sechs Stunden'}.</p>
+  <p>{stamp(report.start)} – {stamp(snapshot.time)} · Each cell represents {report.step===3600?'one hour':report.step===86400?'one day':'six hours'}.</p>
   <div class="tablewrap">
    <table>
-    <thead><tr><th>Gerät</th><th>Verlauf</th><th>Erreichbar</th><th>Prüfungen</th><th>Fehler</th><th>Ø Latenz</th><th>ICMP-Verlust</th><th>Wartung</th><th>Unbekannt</th></tr></thead>
+    <thead><tr><th>Device</th><th>History</th><th>Available</th><th>Checks</th><th>Failures</th><th>Avg. latency</th><th>ICMP loss</th><th>Maintenance</th><th>Unknown</th></tr></thead>
     <tbody>
      {#each rows as {d,bins,all}}
       <tr>
@@ -68,9 +68,9 @@
    </table>
   </div>
   <div class="legend">
-   <span><i class="good"></i>Erreichbar</span><span><i class="partial"></i>Teilweise</span><span><i class="lost"></i>Ausfall</span><span><i class="maintenance"></i>Wartung</span><span><i class="missing"></i>Keine verwertbaren Daten</span>
+   <span><i class="good"></i>Available</span><span><i class="partial"></i>Partial</span><span><i class="lost"></i>Outage</span><span><i class="maintenance"></i>Maintenance</span><span><i class="missing"></i>No data</span>
   </div>
-  <p>Die Quote zählt erfolgreiche Prüfungen im Verhältnis zu allen auswertbaren Prüfungen. Zeiten ohne Messungen, Wartung und unbekannte Zustände gehen nicht in die Quote ein. Die aktuelle Zeitscheibe ist noch unvollständig.</p>
+  <p>Availability is the share of checks that succeeded. The calculation excludes maintenance, gaps and unknown results. The current interval is still in progress.</p>
  {/if}
 </section>
 <style>

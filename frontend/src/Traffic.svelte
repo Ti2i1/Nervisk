@@ -11,7 +11,7 @@
  let end=$derived(fixed||snapshot.time),from=$derived(end-span)
  let series=$state<Series>(),previous=$state<Series>(),source=$state('')
  let chartError=$state(''),compare=$state(false),showThreshold=$state(false),rx=$state(true),tx=$state(true),exporting=$state(false)
- const ranges=[{s:900,name:'15 Min.'},{s:3600,name:'1 Std.'},{s:21600,name:'6 Std.'},{s:86400,name:'24 Std.'},{s:604800,name:'7 Tage'}]
+ const ranges=[{s:900,name:'15 min'},{s:3600,name:'1 hr'},{s:21600,name:'6 hr'},{s:86400,name:'24 hr'},{s:604800,name:'7 days'}]
  let earliest=$derived(snapshot.time-604800)
  let canCompare=$derived(from-span>=earliest)
  let chartKey=$derived([snapshot.mode,port?.id,span,fixed,compare].join('|'))
@@ -36,7 +36,7 @@
  }
  async function exportData(){
   exporting=true
-  try{if(await api.export(snapshot.mode,port.id,from,end))notify('CSV exportiert')}catch(e){notify(errorText(e))}
+  try{if(await api.export(snapshot.mode,port.id,from,end))notify('CSV exported')}catch(e){notify(errorText(e))}
   finally{exporting=false}
  }
  let stats=$derived.by(()=>{
@@ -50,11 +50,11 @@
 </script>
 <section class={['panel traffic',{full}]}>
  <div class="panelhead">
-  <h2>Port-Traffic</h2>
+  <h2>Port traffic</h2>
   {#if port}
   <label class="portselect" title={chosen.device.name+' · '+port.name+' '+port.alias}>
    <span>{chosen.device.name} <i>/</i> {shortName(port.name)}</span><ChevronDown size={14}/>
-   <select aria-label="Netzwerkport" value={port.id} onchange={e=>portId=e.currentTarget.value}>
+   <select aria-label="Network port" value={port.id} onchange={e=>portId=e.currentTarget.value}>
    {#each snapshot.devices as d}
     {#if d.ports.length}<optgroup label={d.name}>
      {#each d.ports as p}<option value={p.id}>{p.name}{p.alias?' · '+p.alias:''}</option>{/each}
@@ -65,7 +65,7 @@
   {#if full}
    <button class="btn" onclick={exportData} disabled={exporting}><Download size={15}/>CSV</button>
   {:else}
-   <button class="iconbtn" title="Traffic-Analyse öffnen" aria-label="Traffic-Analyse öffnen" onclick={expand}><Maximize2 size={16}/></button>
+   <button class="iconbtn" title="Open traffic analysis" aria-label="Open traffic analysis" onclick={expand}><Maximize2 size={16}/></button>
   {/if}
   {/if}
  </div>
@@ -74,7 +74,7 @@
   {#each (['rx','tx'] as const) as key}
    {const enabled=$derived(key==='rx'?rx:tx)}
    <button class={['metric',key,{off:!enabled}]} aria-pressed={enabled} onclick={()=>{if(key==='rx'){rx=!rx;if(!rx)tx=true}else{tx=!tx;if(!tx)rx=true}}}>
-    <span>{#if key==='rx'}<ArrowDownLeft size={16}/>Empfang{:else}<ArrowUpRight size={16}/>Versand{/if} <small>{key.toUpperCase()}</small></span>
+    <span>{#if key==='rx'}<ArrowDownLeft size={16}/>Receive{:else}<ArrowUpRight size={16}/>Transmit{/if} <small>{key.toUpperCase()}</small></span>
     <strong>{port.valid?scaled(port[key]):'–'}</strong>
     <b>{port.valid?units[unit(port[key])]:''}</b>
    </button>
@@ -87,13 +87,13 @@
  </div>
  {#if full||fixed}
   <div class="window row">
-   <button class="iconbtn" aria-label="Vorheriger Zeitraum" disabled={from<=earliest} onclick={()=>move(-1)}><ChevronLeft size={16}/></button>
+   <button class="iconbtn" aria-label="Previous time range" disabled={from<=earliest} onclick={()=>move(-1)}><ChevronLeft size={16}/></button>
    <span>{stamp(from)} – {stamp(end)}</span>
-   <button aria-label="Nächster Zeitraum" class="iconbtn" disabled={!fixed} onclick={()=>move(1)}><ChevronRight size={16}/></button>
-   {#if fixed}<button class="textbtn" onclick={()=>range(3600)}><RotateCcw size={14}/>Zurück</button>{/if}
+   <button aria-label="Next time range" class="iconbtn" disabled={!fixed} onclick={()=>move(1)}><ChevronRight size={16}/></button>
+   {#if fixed}<button class="textbtn" onclick={()=>range(3600)}><RotateCcw size={14}/>Reset zoom</button>{/if}
    {#if full}
-    <label class="row"><input type="checkbox" disabled={!canCompare} bind:checked={compare}/>Vorzeitraum</label>
-    {#if port.speed}<label class="row"><input type="checkbox" bind:checked={showThreshold}/>Grenzwert</label>{/if}
+    <label class="row"><input type="checkbox" disabled={!canCompare} bind:checked={compare}/>Previous period</label>
+    {#if port.speed}<label class="row"><input type="checkbox" bind:checked={showThreshold}/>Threshold</label>{/if}
    {/if}
   </div>
  {/if}
@@ -101,24 +101,24 @@
   {#if chartError}<div class="empty">{chartError}</div>
   {:else if series&&source===chartKey}
    <Graph {series} previous={compare?previous:undefined} {rx} {tx} threshold={showThreshold?port.speed*port.threshold/100:0} {zoom}/>
-  {:else}<div class="empty">Lade Messwerte …</div>{/if}
+  {:else}<div class="empty">Loading readings…</div>{/if}
  </div>
  {#if full}
   <div class="foot">
-   <span>Zeitraum zum Zoomen im Diagramm markieren</span>
-   {#if previous&&compare}<span>Gestrichelt · {stamp(previous.start)} – {stamp(previous.end)}</span>{/if}
+   <span>Drag across the chart to zoom in</span>
+   {#if previous&&compare}<span>Dashed · {stamp(previous.start)} – {stamp(previous.end)}</span>{/if}
   </div>
   <div class="details">
-   <div><small>Auslastung jetzt</small><b>{percentage(usage(port))}</b></div>
-   <div><small>Portgeschwindigkeit</small><b>{port.speed?rate(port.speed,0):'–'}</b></div>
+   <div><small>Current utilization</small><b>{percentage(usage(port))}</b></div>
+   <div><small>Link speed</small><b>{port.speed?rate(port.speed,0):'–'}</b></div>
    {#each (['rx','tx'] as const) as key}
-    <div><small>{key.toUpperCase()} · Ø / Spitze</small><b>{stats?rate(stats[key].avg)+' / '+rate(stats[key].max):'–'}</b></div>
+    <div><small>{key.toUpperCase()} · Average / peak</small><b>{stats?rate(stats[key].avg)+' / '+rate(stats[key].max):'–'}</b></div>
    {/each}
-   <button class="btn" disabled={!port.speed} title="Grenzwert ändern" onclick={()=>edit(port)}><SlidersHorizontal size={15}/>{port.speed?port.threshold+' %':'–'}</button>
+   <button class="btn" disabled={!port.speed} title="Edit threshold" onclick={()=>edit(port)}><SlidersHorizontal size={15}/>{port.speed?port.threshold+'%':'–'}</button>
   </div>
  {/if}
  {:else}
- <div class="empty"><ChartNoAxesCombined size={25}/>Keine messbare Schnittstelle vorhanden</div>
+ <div class="empty"><ChartNoAxesCombined size={25}/>No interfaces to monitor</div>
  {/if}
 </section>
 <style>

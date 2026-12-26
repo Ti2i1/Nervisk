@@ -39,9 +39,25 @@ func (s *Store) AppendEvents(batch []core.Event) error {
 
 // Events returns one extra result so the UI can state when it is truncated.
 func (s *Store) Events(ctx context.Context, kind string, severity int, search string) ([]core.Event, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT id,ts,source,kind,severity,topic,message,repeats
- FROM events WHERE severity<=? AND (?='' OR kind=?)
- AND (?='' OR instr(lower(source || ' ' || topic || ' ' || message),lower(?))>0)
+	// Match the text shown in the journal even for traps stored before the
+	// switch to English. Incoming syslog messages are sender-provided text.
+	rows, err := s.db.QueryContext(ctx, `WITH journal AS (
+ SELECT id,ts,source,kind,severity,topic,repeats,
+ CASE WHEN kind='trap' AND instr(message,' · ') > 0 THEN
+   CASE substr(message,1,instr(message,' · ')-1)
+     WHEN 'Gerätemeldung' THEN 'Device notification'
+     WHEN 'Kaltstart' THEN 'Cold start'
+     WHEN 'Warmstart' THEN 'Warm start'
+     WHEN 'Verbindung getrennt' THEN 'Link down'
+     WHEN 'Verbindung hergestellt' THEN 'Link up'
+     WHEN 'Anmeldung fehlgeschlagen' THEN 'Authentication failure'
+     WHEN 'EGP-Nachbar verloren' THEN 'EGP neighbor lost'
+     ELSE substr(message,1,instr(message,' · ')-1)
+   END || substr(message,instr(message,' · '))
+ ELSE message END AS display_text
+ FROM events WHERE severity<=? AND (?='' OR kind=?))
+ SELECT id,ts,source,kind,severity,topic,display_text,repeats FROM journal
+ WHERE (?='' OR instr(lower(source || ' ' || topic || ' ' || display_text),lower(?))>0)
  ORDER BY ts DESC,id DESC LIMIT 201`, severity, kind, kind, search, search)
 	if err != nil {
 		return nil, err

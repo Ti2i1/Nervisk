@@ -58,7 +58,7 @@ func (b *Bridge) SetLimit(mode, port string, value int) error {
 }
 func (b *Bridge) Audit(mode string) ([]storage.AuditEntry, error) { return b.engine.Audit(mode) }
 func (b *Bridge) SaveCSV(content string) (bool, error) {
-	path, err := wr.SaveFileDialog(b.ctx, wr.SaveDialogOptions{Title: "Messwerte exportieren", DefaultFilename: "SteadyNet.csv", Filters: []wr.FileFilter{{DisplayName: "CSV", Pattern: "*.csv"}}})
+	path, err := wr.SaveFileDialog(b.ctx, wr.SaveDialogOptions{Title: "Export readings", DefaultFilename: "SteadyNet.csv", Filters: []wr.FileFilter{{DisplayName: "CSV", Pattern: "*.csv"}}})
 	if err != nil || path == "" {
 		return false, err
 	}

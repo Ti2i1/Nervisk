@@ -34,7 +34,7 @@
    if(detail){
     await api.removeTarget(detail.id)
     dialog.close()
-    finished('Ziel entfernt')
+    finished('Target removed')
    }else{
     const enrollment:Enrollment={target:{name,host,site,interval,protocol,parent,port:protocol==='icmp'?0:port},secret:{}}
     if(protocol==='http'||protocol==='https')enrollment.target.path=path
@@ -44,7 +44,7 @@
      else enrollment.secret={community}
     }
     await api.addTarget(enrollment)
-    dialog.close();reset();finished('Ziel hinzugefügt')
+    dialog.close();reset();finished('Target added')
    }
   }catch(e){error=errorText(e)}
   finally{saving=false;clear()}
@@ -52,51 +52,51 @@
 </script>
 
 {#if !proposals&&!detail}
- <button class="btn primary" onclick={show}><Plus size={16}/>Ziel hinzufügen</button>
+ <button class="btn primary" onclick={show}><Plus size={16}/>Add target</button>
 {:else if detail&&detail.id!=='local'}
- <button class="btn red" onclick={show}><Trash2 size={15}/>Entfernen</button>
+ <button class="btn red" onclick={show}><Trash2 size={15}/>Remove</button>
 {/if}
 <dialog bind:this={dialog} onclose={clear} oncancel={e=>{if(saving)e.preventDefault()}}>
  <form onsubmit={save}>
   {#if detail}
-   <h2 class="row"><Trash2 size={18}/>Ziel entfernen</h2>
-   <p>Die Überwachung von <b>{detail.name}</b> endet. Aktive Alarme werden geschlossen und zugehörige Einträge im Systemschlüsselbund gelöscht. Sensorverläufe werden gelöscht. Portmessungen und Verfügbarkeitsberichte verbleiben bis zur regulären Bereinigung in der Datenbank.</p>
+   <h2 class="row"><Trash2 size={18}/>Remove target</h2>
+   <p>Stop monitoring <b>{detail.name}</b>? This closes active alarms and deletes sensor history and saved credentials. Port readings and availability reports expire on their normal schedule.</p>
   {:else}
-   <h2 class="row"><Server size={18}/>Überwachung hinzufügen</h2>
-   {#if proposals}<p>Prüfe die gemeldete Adresse und den Gerätenamen vor der Übernahme. Richte nur Geräte ein, die du selbst verwaltest. Das Ziel erhält keine Zugangsdaten vom meldenden Gerät.</p>
-   {:else}<p>Gib ein einzelnes Gerät oder einen Dienst in einem von dir verwalteten Netz an.</p>{/if}
+   <h2 class="row"><Server size={18}/>Add monitoring target</h2>
+   {#if proposals}<p>Check the reported address and name before adding a device you manage. Enter credentials separately for the new target.</p>
+   {:else}<p>Enter a device or service on a network you manage.</p>{/if}
    <div class="fields">
-    <label>Name<input required maxlength="90" placeholder="Core-Switch" bind:value={name}/></label>
-    <label>Standort<input maxlength="90" placeholder="Standard" bind:value={site}/></label>
-    <label class="wide">IP-Adresse oder DNS-Name<input required maxlength="253" placeholder="switch.example.org" bind:value={host} autocapitalize="off" spellcheck="false"/></label>
-    <label>Prüfung<select value={protocol} onchange={e=>{protocol=e.currentTarget.value;port=ports[protocol];clear()}}>
+    <label>Name<input required maxlength="90" placeholder="Core switch" bind:value={name}/></label>
+    <label>Site<input maxlength="90" placeholder="Default" bind:value={site}/></label>
+    <label class="wide">IP address or DNS name<input required maxlength="253" placeholder="switch.example.org" bind:value={host} autocapitalize="off" spellcheck="false"/></label>
+    <label>Check type<select value={protocol} onchange={e=>{protocol=e.currentTarget.value;port=ports[protocol];clear()}}>
      <option value="https">HTTPS</option><option value="http">HTTP</option><option value="tcp">TCP</option>
-     <option value="icmp">ICMP</option><option value="snmp" disabled={!native}>SNMP{native?'':' · Desktop oder Import'}</option>
+     <option value="icmp">ICMP</option><option value="snmp" disabled={!native}>SNMP{native?'':' · Desktop or import'}</option>
     </select></label>
     {#if protocol!=='icmp'}<label>Port<input type="number" required min="1" max="65535" step="1" bind:value={port}/></label>{/if}
-    {#if protocol==='http'||protocol==='https'}<label class="wide">Pfad<input bind:value={path} placeholder="/" maxlength="512"/></label>{/if}
-    <label>Intervall in Sekunden<input type="number" min="5" max="3600" required bind:value={interval}/></label>
-    <label>Verbunden mit<select bind:value={parent}><option value="">Unbekannt</option>
+    {#if protocol==='http'||protocol==='https'}<label class="wide">Path<input bind:value={path} placeholder="/" maxlength="512"/></label>{/if}
+    <label>Poll interval (seconds)<input type="number" min="5" max="3600" required bind:value={interval}/></label>
+    <label>Connected to<select bind:value={parent}><option value="">Unknown</option>
      {#each devices as d}<option value={d.id}>{d.name}</option>{/each}
     </select></label>
     {#if protocol==='snmp'}
-     <label>SNMP-Version<select bind:value={version} onchange={clear}><option value="3">v3 · authPriv</option><option value="2c">v2c</option><option value="1">v1</option></select></label>
+     <label>SNMP version<select bind:value={version} onchange={clear}><option value="3">v3 · authPriv</option><option value="2c">v2c</option><option value="1">v1</option></select></label>
      {#if version==='3'}
-      <label>Benutzer<input required maxlength="32" autocomplete="off" bind:value={user}/></label>
+      <label>Username<input required maxlength="32" autocomplete="off" bind:value={user}/></label>
       <label>Auth · SHA-256<input required type="password" minlength="8" autocomplete="new-password" bind:value={auth}/></label>
       <label>Privacy · AES-128<input required type="password" minlength="8" autocomplete="new-password" bind:value={privacy}/></label>
      {:else}
-      <label>Read-only Community<input type="password" required autocomplete="off" bind:value={community}/></label>
-      <span class="wide amber">Diese Version überträgt die Community unverschlüsselt.</span>
+      <label>Read-only community<input type="password" required autocomplete="off" bind:value={community}/></label>
+      <span class="wide amber">This version sends the community in plain text.</span>
      {/if}
-     <small class="row wide"><ShieldCheck size={16}/>Zugangsdaten werden im Systemschlüsselbund gespeichert.</small>
+     <small class="row wide"><ShieldCheck size={16}/>The system keyring stores the credentials.</small>
     {/if}
    </div>
   {/if}
   {#if error}<p class="notice" role="alert">{error}</p>{/if}
   <div class="formactions">
-   <button type="button" class="btn" disabled={saving} onclick={()=>dialog.close()}>Abbrechen</button>
-   <button class={['btn',detail?'remove':'primary']} type="submit" disabled={saving}>{saving?'Speichern …':detail?'Ziel entfernen':'Überwachung starten'}</button>
+   <button type="button" class="btn" disabled={saving} onclick={()=>dialog.close()}>Cancel</button>
+   <button class={['btn',detail?'remove':'primary']} type="submit" disabled={saving}>{saving?'Saving…':detail?'Remove target':'Start monitoring'}</button>
   </div>
  </form>
 </dialog>

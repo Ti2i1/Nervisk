@@ -21,7 +21,7 @@ const Interval = 5 * time.Second
 const Day = 86400
 const Retention = 7 * Day
 
-var ErrInvalid = errors.New("ungültige Eingabe")
+var ErrInvalid = errors.New("Invalid input")
 
 type key struct{ device, port, rule string }
 type network struct {
@@ -132,7 +132,7 @@ func (e *Engine) Apply(r core.Reading, now time.Time, interval time.Duration) er
 			}
 			for _, s := range old.Sensors {
 				if !ids[s.ID] {
-					s.Status, s.Note, s.Value = "unknown", "Kein aktueller Messwert", nil
+					s.Status, s.Note, s.Value = "unknown", "No current reading", nil
 					d.Sensors = append(d.Sensors, s)
 				}
 			}
@@ -306,7 +306,7 @@ func (e *Engine) SetLimit(mode, port string, value int) error {
 		for _, p := range d.Ports {
 			if p.ID == port {
 				if p.Speed == 0 {
-					return fmt.Errorf("%w: Portgeschwindigkeit fehlt", ErrInvalid)
+					return fmt.Errorf("%w: unknown port speed", ErrInvalid)
 				}
 				if err := e.store.SetLimit(mode, port, value, now); err != nil {
 					return err

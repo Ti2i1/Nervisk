@@ -92,3 +92,34 @@ func TestHistory(t *testing.T) {
 		t.Fatal(pts)
 	}
 }
+
+func TestPreviousReleaseReadings(t *testing.T) {
+	s, err := Open(":memory:")
+	must(t, err)
+	defer s.Close()
+
+	incident := core.Decision{Breach: true, Alarm: core.Alarm{
+		Rule: "usage", Device: "switch", Port: "adapter", Severity: "warning",
+		Message: "Büro · LAN · Auslastung über 85 %",
+	}}
+	must(t, s.Write(core.Live, nil, []core.Decision{incident}, 300))
+	alarms, err := s.Alarms(core.Live)
+	must(t, err)
+	if len(alarms) != 1 || alarms[0].Message != "Büro · LAN · Utilization reached 85%" {
+		t.Fatal(alarms)
+	}
+
+	for _, unit := range [][2]string{{"U/min", "rpm"}, {"% rF", "% RH"}} {
+		for i, name := range []string{unit[0], unit[1], "V DC"} {
+			reading := float64(i + 1)
+			sensor := core.Sensor{ID: "sensor", Unit: name, Status: "up", Value: &reading}
+			d := core.Device{ID: unit[1], Sensors: []core.Sensor{sensor}}
+			must(t, s.Write(core.Live, []core.Device{d}, nil, 300))
+		}
+		report := core.Trend{Start: 0, End: 600, Step: 300}
+		must(t, s.SensorHistory(t.Context(), unit[1], "sensor", unit[1], &report))
+		if len(report.Points) != 1 || report.Points[0].Samples != 2 || report.Points[0].Mean != 1.5 {
+			t.Fatal(report)
+		}
+	}
+}

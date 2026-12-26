@@ -28,7 +28,7 @@ type templates struct {
 
 const templateLimit = 2048
 
-var errTemplate = errors.New("ungültige oder zu viele Flow-Vorlagen")
+var errTemplate = errors.New("invalid flow templates or template limit exceeded")
 
 func (t *templates) prepare(sender netip.AddrPort, now time.Time) {
 	t.current, t.now = sender, now

@@ -25,18 +25,18 @@ func unicast(addr netip.Addr) bool {
 func Listen(bind, sources string) (*Listener, error) {
 	endpoint, err := netip.ParseAddrPort(bind)
 	if err != nil || !unicast(endpoint.Addr().Unmap()) {
-		return nil, errors.New("UDP-Empfänger benötigt eine einzelne lokale IP-Adresse mit Port")
+		return nil, errors.New("a UDP receiver requires one local IP address and port")
 	}
 	allowed := map[netip.Addr]bool{}
 	for part := range strings.SplitSeq(sources, ",") {
 		addr, err := netip.ParseAddr(strings.TrimSpace(part))
 		addr = addr.Unmap()
 		if err != nil || !unicast(addr) {
-			return nil, errors.New("einzelne IP-Adressen als UDP-Absender angeben")
+			return nil, errors.New("specify individual IP addresses for UDP senders")
 		}
 		allowed[addr] = true
 		if len(allowed) > 64 {
-			return nil, errors.New("höchstens 64 UDP-Absender je Empfänger")
+			return nil, errors.New("each receiver supports up to 64 UDP senders")
 		}
 	}
 	network := "udp6"

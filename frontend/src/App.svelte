@@ -20,23 +20,23 @@
  import Icon from './Icon.svelte'
 
  const nav:{id:Page;name:string;title:string;icon:typeof Bell}[]=[
-  {id:'overview',name:'Übersicht',title:'Netzwerkübersicht',icon:LayoutDashboard},
-  {id:'devices',name:'Geräte',title:'Geräte',icon:Server},
-  {id:'neighbors',name:'Erkennung',title:'Nachbarerkennung',icon:Radar},
-  {id:'map',name:'Topologie',title:'Topologie',icon:Workflow},
-  {id:'traffic',name:'Traffic',title:'Traffic-Analyse',icon:ChartSpline},
-  {id:'flows',name:'Flows',title:'Flow-Analyse',icon:ChartPie},
-  {id:'alarms',name:'Alarme',title:'Alarme',icon:Bell},
-  {id:'events',name:'Ereignisse',title:'Netzwerkereignisse',icon:RadioTower},
-  {id:'health',name:'Verfügbarkeit',title:'Verfügbarkeit',icon:Activity},
-  {id:'audit',name:'Protokoll',title:'Änderungsprotokoll',icon:ScrollText},
-  {id:'settings',name:'Einstellungen',title:'Einstellungen',icon:Settings}
+  {id:'overview',name:'Overview',title:'Network overview',icon:LayoutDashboard},
+  {id:'devices',name:'Devices',title:'Devices',icon:Server},
+  {id:'neighbors',name:'Discovery',title:'Neighbor discovery',icon:Radar},
+  {id:'map',name:'Topology',title:'Topology',icon:Workflow},
+  {id:'traffic',name:'Traffic',title:'Traffic analysis',icon:ChartSpline},
+  {id:'flows',name:'Flows',title:'Flow analysis',icon:ChartPie},
+  {id:'alarms',name:'Alarms',title:'Alarms',icon:Bell},
+  {id:'events',name:'Events',title:'Network events',icon:RadioTower},
+  {id:'health',name:'Availability',title:'Availability',icon:Activity},
+  {id:'audit',name:'Audit log',title:'Change log',icon:ScrollText},
+  {id:'settings',name:'Settings',title:'Settings',icon:Settings}
  ]
  const defaults={stats:true,chart:true,map:true,alerts:true,ports:true}
  function loadWidgets(){
   try{return {...defaults,...JSON.parse(localStorage.getItem('sn.widgets')||'{}')}}catch{return defaults}
  }
- const auditNames:Record<string,string>={ack:'Alarm bestätigt',maintenance:'Wartungsfenster',threshold:'Grenzwert geändert',add:'Ziel hinzugefügt',remove:'Ziel entfernt'}
+ const auditNames:Record<string,string>={ack:'Alarm acknowledged',maintenance:'Maintenance window',threshold:'Threshold changed',add:'Target added',remove:'Target removed'}
  let widgets=$state<Record<string,boolean>>(loadWidgets())
  let dark=$state(localStorage.getItem('sn.theme')!=='light')
  const initialMode:Mode=localStorage.getItem('sn.mode')==='live'?'live':'demo'
@@ -97,10 +97,10 @@
  function showPort(p:Port){portId=p.id;go('traffic')}
  function openAlarm(a:Alarm){
   const device=snapshot?.devices.find(d=>d.id===a.device),p=device?.ports.find(p=>p.id===a.port)
-  if(p)showPort(p);else if(device)openDevice(device);else notify('Gerät ist nicht mehr erfasst')
+  if(p)showPort(p);else if(device)openDevice(device);else notify('This device is no longer monitored')
  }
  async function ack(a:Alarm){
-  try{await api.ack(mode,a.id);notify('Alarm bestätigt');await refresh()}catch(e){notify(errorText(e))}
+  try{await api.ack(mode,a.id);notify('Alarm acknowledged');await refresh()}catch(e){notify(errorText(e))}
  }
  async function edit(port:Port){
   editing=port;value=port.threshold;saveError='';await tick();limitDialog.showModal()
@@ -108,7 +108,7 @@
  async function saveLimit(e:SubmitEvent){
   e.preventDefault();if(!editing||saving)return
   saving=true;saveError=''
-  try{await api.limit(mode,editing.id,value);limitDialog.close();notify('Grenzwert gespeichert');await refresh()}catch(e){saveError=errorText(e)}finally{saving=false}
+  try{await api.limit(mode,editing.id,value);limitDialog.close();notify('Threshold saved');await refresh()}catch(e){saveError=errorText(e)}finally{saving=false}
  }
  async function openSearch(){
   search='';searchDialog.showModal();await tick();searchInput.focus()
@@ -129,12 +129,12 @@
 
 <svelte:window onkeydown={keyboard}/>
 <div class={['shell',{collapsed,mobile}]}>
- {#if mobile}<button class="scrim" aria-label="Menü schließen" onclick={()=>mobile=false}></button>{/if}
+ {#if mobile}<button class="scrim" aria-label="Close navigation" onclick={()=>mobile=false}></button>{/if}
  <aside>
-  <button class="brand" onclick={()=>go('overview')} aria-label="SteadyNet Übersicht"><img src="/mark.svg" alt="" width="34" height="34"/><span>Steady<b>Net</b></span></button>
-  <nav aria-label="Hauptnavigation">
+  <button class="brand" onclick={()=>go('overview')} aria-label="SteadyNet overview"><img src="/mark.svg" alt="" width="34" height="34"/><span>Steady<b>Net</b></span></button>
+  <nav aria-label="Main navigation">
    {#each nav as item,i}
-    {#if i===0||item.id==='alarms'}<div class="navlabel">{i===0?'Netzwerk':'Betrieb'}</div>{/if}
+    {#if i===0||item.id==='alarms'}<div class="navlabel">{i===0?'Network':'Operations'}</div>{/if}
     {#if item.id==='settings'}<div class="spacer"></div>{/if}
     <button class={['navitem',{active:page===item.id}]} aria-label={item.name} aria-current={page===item.id?'page':undefined} title={item.name} onclick={()=>go(item.id)}>
      <item.icon size={18}/><span>{item.name}</span>
@@ -144,46 +144,46 @@
   </nav>
   <div class="sidefoot">
    <div class={['db',error?'down':'up']}><Database size={17}/><i class="dot"></i></div>
-   <div><b>Lokaler Dienst</b><small>{error?'Verbindung gestört':snapshot?'Verbunden':'Verbinde …'}</small></div>
+   <div><b>Local service</b><small>{error?'Connection failed':snapshot?'Connected':'Connecting…'}</small></div>
    <span>v0.1</span>
   </div>
  </aside>
  <div class="content">
   <header>
-   <button class="iconbtn" aria-label="Navigation umschalten" onclick={()=>{if(window.innerWidth<=800)mobile=!mobile;else collapsed=!collapsed}}><PanelLeft size={18}/></button>
+   <button class="iconbtn" aria-label="Toggle navigation" onclick={()=>{if(window.innerWidth<=800)mobile=!mobile;else collapsed=!collapsed}}><PanelLeft size={18}/></button>
    <i class="divider"></i>
-   <div class="breadcrumbs">Netzwerk <ChevronRight size={14}/><b>{current.name}</b></div>
-   <button class="search" aria-label="Suchen" onclick={openSearch}><Search size={16}/><span>Geräte und Ports suchen</span><kbd>Strg K</kbd></button>
+   <div class="breadcrumbs">Network <ChevronRight size={14}/><b>{current.name}</b></div>
+   <button class="search" aria-label="Search" onclick={openSearch}><Search size={16}/><span>Search devices and ports</span><kbd>Ctrl+K</kbd></button>
    <label class="mode">
-    {#if mode==='demo'}<FlaskConical size={15}/>Demo-Netz{:else}<Radio size={15}/>Live-Netz{/if}
+    {#if mode==='demo'}<FlaskConical size={15}/>Demo network{:else}<Radio size={15}/>Live network{/if}
     <ChevronDown size={14}/>
-    <select aria-label="Datenquelle" value={mode} onchange={e=>setMode(e.currentTarget.value as Mode)}>
-     <option value="demo">Demo-Netz · Simulation</option>
-     <option value="live">Live-Netz · Echte Messwerte</option>
+    <select aria-label="Data source" value={mode} onchange={e=>setMode(e.currentTarget.value as Mode)}>
+     <option value="demo">Demo network (simulated)</option>
+     <option value="live">Live network (measured)</option>
     </select>
    </label>
    <i class="divider"></i>
-   <button class="iconbtn" aria-label={dark?'Helles Design':'Dunkles Design'} title="Design wechseln" onclick={()=>dark=!dark}>{#if dark}<Sun size={18}/>{:else}<Moon size={18}/>{/if}</button>
-   <button class="iconbtn bell" aria-label="Alarme öffnen" onclick={()=>go('alarms')}><Bell size={18}/>{#if unread}<i></i>{/if}</button>
+   <button class="iconbtn" aria-label={dark?'Use light theme':'Use dark theme'} title="Switch theme" onclick={()=>dark=!dark}>{#if dark}<Sun size={18}/>{:else}<Moon size={18}/>{/if}</button>
+   <button class="iconbtn bell" aria-label="Open alarms" onclick={()=>go('alarms')}><Bell size={18}/>{#if unread}<i></i>{/if}</button>
   </header>
   <main bind:this={main}>
    <div class="inner">
     <div class="titlebar">
      <div><h1>{current.title}</h1>
-     {#if snapshot&&page==='overview'}<div class="subtitle">{sites} {sites===1?'Standort':'Standorte'} <i>·</i> {snapshot.devices.length} Geräte <i>·</i> {mode==='demo'?'Simulierte Daten':'Lokale und konfigurierte Ziele'}</div>{/if}
+     {#if snapshot&&page==='overview'}<div class="subtitle">{sites} {sites===1?'site':'sites'} <i>·</i> {snapshot.devices.length} Devices <i>·</i> {mode==='demo'?'Simulated data':'Local and configured targets'}</div>{/if}
      </div>
      <div class="actions">
       {#if page==='devices'&&snapshot&&mode==='live'}
        <Enroll {detail} devices={snapshot.devices} finished={msg=>{notify(msg);selectedDevice='';void refresh()}}/>
       {/if}
       {#if snapshot}
-       <span class={['live',error?'down':paused?'warning':'up']}><i class="dot"></i>{error?'Getrennt':paused?'Pausiert':'Aktuell'}</span>
+       <span class={['live',error?'down':paused?'warning':'up']}><i class="dot"></i>{error?'Disconnected':paused?'Paused':'Up to date'}</span>
        <span class="time">{clock(snapshot.time)}</span>
-       <button class="iconbtn bordered" title={paused?'Aktualisierung fortsetzen':'Ansicht pausieren'} aria-label={paused?'Aktualisierung fortsetzen':'Ansicht pausieren'} onclick={togglePause}>{#if paused}<Play size={14}/>{:else}<Pause size={14}/>{/if}</button>
+       <button class="iconbtn bordered" title={paused?'Resume updates':'Pause updates'} aria-label={paused?'Resume updates':'Pause updates'} onclick={togglePause}>{#if paused}<Play size={14}/>{:else}<Pause size={14}/>{/if}</button>
       {/if}
      </div>
     </div>
-    {#if error}<div class="notice row" role="alert">{error}<button class="btn" onclick={refresh}><RefreshCw size={14}/>Erneut versuchen</button></div>{/if}
+    {#if error}<div class="notice row" role="alert">{error}<button class="btn" onclick={refresh}><RefreshCw size={14}/>Retry</button></div>{/if}
     {#if snapshot}
      {#if page==='overview'}
       {#if widgets.stats}<Summary {snapshot} {rows} {go}/>{/if}
@@ -195,7 +195,7 @@
       </div>
      {:else if page==='devices'}
       {#if mode==='demo'&&!detail}
-       <div class="mode-note row">Du siehst simulierte Geräte. <button class="textbtn" onclick={()=>setMode('live')}>Zum Live-Netz wechseln</button></div>
+       <div class="mode-note row">These devices are simulated. <button class="textbtn" onclick={()=>setMode('live')}>Switch to live data</button></div>
       {/if}
       <Inventory finished={msg=>{notify(msg);void refresh()}} {snapshot} {detail} {openDevice} {showPort} {edit} back={()=>go('devices')}/>
      {:else if page==='traffic'}
@@ -215,22 +215,22 @@
       <Availability {snapshot} {openDevice} {notify}/>
      {:else if page==='audit'}
       <section class="panel tablewrap">
-       <div class="panelhead"><h2>Letzte Änderungen</h2><span class="muted">{mode==='demo'?'Demo-Netz':'Live-Netz'}</span></div>
-       <table><thead><tr><th>Zeitpunkt</th><th>Aktion</th><th>Objekt</th><th>Wert</th></tr></thead><tbody>
+       <div class="panelhead"><h2>Recent changes</h2><span class="muted">{mode==='demo'?'Demo network':'Live network'}</span></div>
+       <table><thead><tr><th>Time</th><th>Action</th><th>Object</th><th>Value</th></tr></thead><tbody>
        {#each audit as entry}
         {const target=$derived(rows.find(r=>r.port.id===entry.subject))}
         <tr><td>{stamp(entry.time)}</td><td>{auditNames[entry.action]??entry.action}</td>
         <td>{entry.action==='ack'?'Alarm #'+entry.value:target?target.device.name+' / '+target.port.name:snapshot.devices.find(d=>d.id===entry.subject)?.name??entry.subject}</td>
-        <td>{entry.action==='threshold'?entry.value+' %':entry.action==='maintenance'?(entry.value?'Bis '+stamp(entry.value):'Beendet'):'–'}</td></tr>
+        <td>{entry.action==='threshold'?entry.value+'%':entry.action==='maintenance'?(entry.value?'Until '+stamp(entry.value):'Ended'):'–'}</td></tr>
        {/each}
        </tbody></table>
-       {#if !audit.length}<div class="empty"><ScrollText size={22}/>Noch keine Änderungen</div>{/if}
+       {#if !audit.length}<div class="empty"><ScrollText size={22}/>No changes yet</div>{/if}
       </section>
      {:else}
       <Preferences bind:dark bind:widgets {mode} {setMode}/>
      {/if}
     {:else if !error}
-     <div class="empty"><Activity size={24}/>Messdaten werden geladen …</div>
+     <div class="empty"><Activity size={24}/>Loading data…</div>
     {/if}
    </div>
   </main>
@@ -238,7 +238,7 @@
 </div>
 
 <dialog bind:this={searchDialog} class="searchdialog">
- <div class="row find"><Search size={18}/><input aria-label="Gerät oder Port suchen" placeholder="Name, Adresse oder Port" bind:value={search} bind:this={searchInput} onkeydown={enter}/><button class="iconbtn" aria-label="Suche schließen" onclick={()=>searchDialog.close()}><X size={18}/></button></div>
+ <div class="row find"><Search size={18}/><input aria-label="Find device or port" placeholder="Name, address or port" bind:value={search} bind:this={searchInput} onkeydown={enter}/><button class="iconbtn" aria-label="Close search" onclick={()=>searchDialog.close()}><X size={18}/></button></div>
  <div class="results">
   {#each matches.devices as d}
    <button onclick={()=>{searchDialog.close();openDevice(d)}}><Icon kind={d.kind}/><b>{d.name}</b><span>{d.address}</span></button>
@@ -246,17 +246,17 @@
   {#each matches.ports as {device,port}}
    <button onclick={()=>{searchDialog.close();showPort(port)}}><ChartSpline size={17}/><b>{port.name} · {port.alias}</b><span>{device.name}</span></button>
   {/each}
-  {#if !matches.devices.length&&!matches.ports.length}<div class="empty"><ScanLine size={20}/>Keine Treffer</div>{/if}
+  {#if !matches.devices.length&&!matches.ports.length}<div class="empty"><ScanLine size={20}/>No results</div>{/if}
  </div>
 </dialog>
 <dialog bind:this={limitDialog}>
  <form onsubmit={saveLimit}>
-  <h2 class="row"><SlidersHorizontal size={17}/>Grenzwert ändern</h2>
-  <p>{editing?.name} · {mode==='demo'?'Demo-Netz':'Live-Netz'}</p>
-  <label>Auslastung in Prozent<input aria-label="Auslastung in Prozent" type="number" min="5" max="100" step="1" required bind:value/></label>
-  <p>Der höhere Wert aus Empfang und Versand löst den Alarm aus. Er endet, sobald die Last mehr als drei Prozentpunkte unter dem Grenzwert liegt.</p>
+  <h2 class="row"><SlidersHorizontal size={17}/>Edit threshold</h2>
+  <p>{editing?.name} · {mode==='demo'?'Demo network':'Live network'}</p>
+  <label>Utilization (%)<input aria-label="Utilization (%)" type="number" min="5" max="100" step="1" required bind:value/></label>
+  <p>An alarm opens when either direction reaches the threshold. It clears when both fall more than three percentage points below it.</p>
   {#if saveError}<div class="notice">{saveError}</div>{/if}
-  <div class="formactions"><button type="button" class="btn" onclick={()=>limitDialog.close()}>Abbrechen</button><button type="submit" class="btn primary" disabled={saving}><Check size={16}/>Speichern</button></div>
+  <div class="formactions"><button type="button" class="btn" onclick={()=>limitDialog.close()}>Cancel</button><button type="submit" class="btn primary" disabled={saving}><Check size={16}/>Save</button></div>
  </form>
 </dialog>
 {#if toast}<div class="toast" role="status">{toast}</div>{/if}

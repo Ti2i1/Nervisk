@@ -59,7 +59,7 @@
 </script>
 
 <div class="graph" bind:clientWidth={width} bind:clientHeight={height}>
- <svg role="img" aria-label="Traffic in {scale.label}, von {clock(series.start)} bis {clock(series.end)}. Ziehen zum Vergrößern." width="100%" height="100%"
+ <svg role="img" aria-label="Traffic in {scale.label} from {clock(series.start)} to {clock(series.end)}. Drag to zoom in." width="100%" height="100%"
   onpointerdown={start} onpointermove={e=>pointer=localX(e)} onpointerleave={()=>{if(anchor===null)pointer=null}} onpointerup={end} onpointercancel={()=>{anchor=pointer=null}}>
   <defs>
    {#each ['rx','tx'] as key}
@@ -72,7 +72,7 @@
   {#each [4,3,2,1,0] as i}
    {const val=$derived(scale.top*i/4)}
    <line x1={plot.left} y1={y(val)} x2={width-14} y2={y(val)} stroke="var(--grid)" stroke-dasharray={i?'3 4':'none'}/>
-   <text x={plot.left-10} y={y(val)+4} text-anchor="end">{String(+((val/scale.base).toFixed(2))).replace('.',',')}</text>
+   <text x={plot.left-10} y={y(val)+4} text-anchor="end">{String(+((val/scale.base).toFixed(2)))}</text>
   {/each}
   {#each Array(n+1) as _,i}
    {const time=$derived(series.start+i*span/n)}
@@ -96,7 +96,7 @@
   {/each}
   {#if threshold>0}
    <line x1={plot.left} x2={width-14} y1={y(threshold)} y2={y(threshold)} stroke="var(--amber)" stroke-dasharray="6 4"/>
-   <text style="fill:var(--amber)" x={plot.left+4} y={y(threshold)-5}>Grenze · {rate(threshold)}</text>
+   <text style="fill:var(--amber)" x={plot.left+4} y={y(threshold)-5}>Threshold · {rate(threshold)}</text>
   {/if}
   {#if anchor!==null&&pointer!==null}
    <rect x={Math.min(anchor,pointer)} y={plot.top} width={Math.abs(pointer-anchor)} height={plot.h} fill="var(--cyan)" opacity=".14"/>
@@ -107,7 +107,7 @@
   {/if}
  </svg>
  <span class="unit">{scale.label}</span>
- {#if !data.length}<div class="nodata">Keine Messwerte im Zeitraum</div>{/if}
+ {#if !data.length}<div class="nodata">No readings in this time range</div>{/if}
  {#if hovered&&anchor===null}
  <div class="tooltip" style:left={Math.max(0,Math.min(width-168,x(hovered.time)+(x(hovered.time)>width/2?-175:13)))+'px'}>
   <b>{date(hovered.time)} · {clock(hovered.time)}</b>

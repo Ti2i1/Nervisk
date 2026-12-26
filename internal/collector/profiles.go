@@ -33,17 +33,17 @@ func environment(d *core.Device, rows table, category string) {
 		case 1:
 			s.Note = "Normal"
 		case 2:
-			s.Status, s.Note = "warning", "Warnung"
+			s.Status, s.Note = "warning", "Warning"
 		case 3:
-			s.Status, s.Note = "down", "Kritisch"
+			s.Status, s.Note = "down", "Critical"
 		case 4:
-			s.Status, s.Note = "down", "Abgeschaltet"
+			s.Status, s.Note = "down", "Shut down"
 		case 5:
-			s.Status, s.Note, s.Value = "disabled", "Nicht bestückt", nil
+			s.Status, s.Note, s.Value = "disabled", "Not installed", nil
 		case 6:
-			s.Status, s.Note, s.Value = "down", "Ausgefallen", nil
+			s.Status, s.Note, s.Value = "down", "Failed", nil
 		default:
-			s.Status, s.Note = "unknown", "Status unbekannt"
+			s.Status, s.Note = "unknown", "Unknown status"
 		}
 		addSensor(d, s)
 	}
@@ -55,7 +55,7 @@ func poe(d *core.Device, rows table) {
 		budget, ok := number(row[2])
 		watts, hasValue := number(row[4])
 		status, _ := number(row[3])
-		s := core.Sensor{ID: "poe/" + strconv.Itoa(idx), Name: fmt.Sprintf("PoE · Gruppe %d", idx), Category: "poe", Source: "POWER-ETHERNET-MIB", Unit: "W"}
+		s := core.Sensor{ID: "poe/" + strconv.Itoa(idx), Name: fmt.Sprintf("PoE · Group %d", idx), Category: "poe", Source: "POWER-ETHERNET-MIB", Unit: "W"}
 		if hasValue {
 			s.Value = value(float64(watts))
 		}
@@ -69,7 +69,7 @@ func poe(d *core.Device, rows table) {
 			s.Status = "disabled"
 		case 3:
 			s.Status = "down"
-			s.Note = "Fehler"
+			s.Note = "Fault"
 		default:
 			s.Status = "unknown"
 		}
@@ -113,9 +113,9 @@ func profiles(ctx context.Context, c *snmp.GoSNMP, d *core.Device, parts table, 
 		if p := ports[d.ID+":"+index]; p != nil {
 			switch v {
 			case 2:
-				p.Duplex = "Halbduplex"
+				p.Duplex = "Half duplex"
 			case 3:
-				p.Duplex = "Vollduplex"
+				p.Duplex = "Full duplex"
 			}
 		}
 	})
@@ -127,7 +127,7 @@ func profiles(ctx context.Context, c *snmp.GoSNMP, d *core.Device, parts table, 
 	if cisco {
 		column(ciscoCPU, 16, func(index string, v uint64) {
 			if v <= 100 {
-				addSensor(d, core.Sensor{ID: "cpu/" + index, Name: "CPU " + index + " · 1 Min.", Source: "CISCO-PROCESS-MIB", Category: "cpu", Value: value(float64(v)), Unit: "%"})
+				addSensor(d, core.Sensor{ID: "cpu/" + index, Name: "CPU " + index + " · 1 min", Source: "CISCO-PROCESS-MIB", Category: "cpu", Value: value(float64(v)), Unit: "%"})
 			}
 		})
 		capacities(d, tableAt(ciscoMemory, 256), true)
@@ -147,7 +147,7 @@ func profiles(ctx context.Context, c *snmp.GoSNMP, d *core.Device, parts table, 
 			}
 		})
 		if count != 0 {
-			addSensor(d, core.Sensor{ID: "cpu/host", Name: fmt.Sprintf("CPU · %d Kerne · 1 Min.", count), Source: "HOST-RESOURCES-MIB", Category: "cpu", Value: value(float64(total) / float64(count)), Unit: "%"})
+			addSensor(d, core.Sensor{ID: "cpu/host", Name: fmt.Sprintf("CPU · %d cores · 1 min", count), Source: "HOST-RESOURCES-MIB", Category: "cpu", Value: value(float64(total) / float64(count)), Unit: "%"})
 		}
 	}
 	capacities(d, tableAt(storageEntry, 512), false)

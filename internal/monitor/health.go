@@ -23,7 +23,7 @@ func (e *Engine) SetWindow(mode string, m core.Maintenance) error {
 		m.Start = now
 	}
 	if m.End != 0 && (m.Start < now-60 || m.Start > now+90*Day || m.End <= max(now, m.Start) || m.End > m.Start+30*Day) {
-		return fmt.Errorf("%w: Zeitfenster prüfen", ErrInvalid)
+		return fmt.Errorf("%w: check the maintenance start and end times", ErrInvalid)
 	}
 	index := slices.IndexFunc(n.state.Devices, func(d core.Device) bool { return d.ID == m.Device })
 	if index < 0 {

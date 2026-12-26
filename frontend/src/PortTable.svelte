@@ -7,10 +7,10 @@
  let found=$derived(rows.filter(({device,port})=>(device.name+' '+port.name+' '+port.alias).toLowerCase().includes(filter.toLowerCase().trim())).sort((a,b)=>(desc?1:-1)*((usage(b.port)??-1)-(usage(a.port)??-1))))
 </script>
 <section class="panel porttable">
- <div class="panelhead"><h2>Alle Ports <span class="count">{found.length}</span></h2><label class="field row"><Search size={15}/><input aria-label="Ports filtern" placeholder="Gerät, Port oder Alias" bind:value={filter}/></label></div>
+ <div class="panelhead"><h2>All ports <span class="count">{found.length}</span></h2><label class="field row"><Search size={15}/><input aria-label="Filter ports" placeholder="Device, port or alias" bind:value={filter}/></label></div>
  <div class="tablewrap">
   <table>
-   <thead><tr><th>Gerät</th><th>Port</th><th>Status</th><th>Bandbreite</th><th>Empfang</th><th>Versand</th><th><button onclick={()=>desc=!desc}>Auslastung <ArrowUpDown size={13}/></button></th><th>Grenzwert</th></tr></thead>
+   <thead><tr><th>Device</th><th>Port</th><th>Status</th><th>Link speed</th><th>Receive</th><th>Transmit</th><th><button onclick={()=>desc=!desc}>Utilization <ArrowUpDown size={13}/></button></th><th>Threshold</th></tr></thead>
    <tbody>
     {#each found as {device,port:p} (p.id)}
     <tr class={{selected:id===p.id}}>
@@ -20,12 +20,12 @@
      <td>{p.speed?rate(p.speed,0):'–'}</td>
      <td class="cyan">{p.valid?rate(p.rx):'–'}</td><td class="purple">{p.valid?rate(p.tx):'–'}</td>
      <td class={{amber:(usage(p)??0)>=p.threshold}}>{percentage(usage(p))}</td>
-     <td><button class="textbtn" disabled={!p.speed} aria-label={'Grenzwert '+device.name+' '+p.name} onclick={()=>edit(p)}>{p.speed?p.threshold+' %':'–'} <SlidersHorizontal size={13}/></button></td>
+     <td><button class="textbtn" disabled={!p.speed} aria-label={'Threshold '+device.name+' '+p.name} onclick={()=>edit(p)}>{p.speed?p.threshold+'%':'–'} <SlidersHorizontal size={13}/></button></td>
     </tr>
     {/each}
    </tbody>
   </table>
-  {#if !found.length}<div class="empty">Keine passenden Ports</div>{/if}
+  {#if !found.length}<div class="empty">No matching ports</div>{/if}
  </div>
 </section>
 <style>

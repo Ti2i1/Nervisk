@@ -4,18 +4,18 @@
  import {stamp,clock} from './format'
  let {snapshot,openAlarm,ack,expand,full=false}:{snapshot:Snapshot;openAlarm:(a:Alarm)=>void;ack:(a:Alarm)=>void;expand:()=>void;full?:boolean}=$props()
  let view=$state('active')
- const filters=[['active','Aktiv'],['unread','Unbestätigt'],['closed','Behoben'],['all','Alle']]
+ const filters=[['active','Active'],['unread','Unacknowledged'],['closed','Resolved'],['all','All']]
  let alarms=$derived(snapshot.alarms.filter(a=>view==='all'||(view==='closed'?a.closed:!a.closed&&(view==='active'||!a.acked))))
  let deviceNames=$derived(new Map(snapshot.devices.map(d=>[d.id,d.name])))
 </script>
 <section class={['panel incidents',{full}]}>
  <div class="panelhead">
-  <h2>{full?'Alarmverlauf':'Aktive Alarme'} <span class="count">{alarms.length}</span></h2>
+  <h2>{full?'Alarm history':'Active alarms'} <span class="count">{alarms.length}</span></h2>
   {#if full}
    <div class="tabs">
    {#each filters as f}<button class={{active:view===f[0]}} onclick={()=>view=f[0]}>{f[1]}</button>{/each}
    </div>
-  {:else}<button class="textbtn" onclick={expand}>Alle anzeigen <ArrowUpRight size={15}/></button>{/if}
+  {:else}<button class="textbtn" onclick={expand}>View all <ArrowUpRight size={15}/></button>{/if}
  </div>
  {#each alarms.slice(0,full?undefined:3) as a (a.id)}
   <div class="incident">
@@ -24,21 +24,21 @@
    </div>
    <button onclick={()=>openAlarm(a)} class="incident-link">
     <strong>{a.message}</strong>
-    <small>{deviceNames.get(a.device)??a.device}{#if a.acked} · Bestätigt {full?stamp(a.acked):''}{/if}</small>
+    <small>{deviceNames.get(a.device)??a.device}{#if a.acked} · Acknowledged {full?stamp(a.acked):''}{/if}</small>
    </button>
    {#if full}
-   <span class={['badge',a.closed?'up':a.severity==='critical'?'down':'warning']}>{a.closed?'Behoben':a.severity==='critical'?'Kritisch':'Warnung'}</span>
+   <span class={['badge',a.closed?'up':a.severity==='critical'?'down':'warning']}>{a.closed?'Resolved':a.severity==='critical'?'Critical':'Warning'}</span>
    {/if}
    <div class="when" title={stamp(a.opened)}>{full?stamp(a.opened):clock(a.opened,false)}
-    {#if full&&a.closed}<small>Ende · {stamp(a.closed)}</small>{/if}
+    {#if full&&a.closed}<small>Closed · {stamp(a.closed)}</small>{/if}
    </div>
    {#if full}
-    {#if !a.closed&&!a.acked}<button class="btn" onclick={()=>ack(a)}><Check size={15}/>Bestätigen</button>
-    {:else}<span class="done">{a.acked?'Bestätigt':'Beendet'}</span>{/if}
+    {#if !a.closed&&!a.acked}<button class="btn" onclick={()=>ack(a)}><Check size={15}/>Acknowledge</button>
+    {:else}<span class="done">{a.acked?'Acknowledged':'Ended'}</span>{/if}
    {/if}
   </div>
  {:else}
- <div class="empty"><ShieldCheck size={23}/>Keine Alarme in dieser Ansicht</div>
+ <div class="empty"><ShieldCheck size={23}/>No alarms in this view</div>
  {/each}
 </section>
 <style>

@@ -28,7 +28,7 @@ func clean(s string, limit int) string {
 		return r
 	}, s)
 	s = strings.Join(strings.Fields(s), " ")
-	s = secret.ReplaceAllString(s, "$1=[entfernt]")
+	s = secret.ReplaceAllString(s, "$1=[redacted]")
 	if len(s) > limit {
 		s = s[:limit]
 		for !utf8.ValidString(s) {

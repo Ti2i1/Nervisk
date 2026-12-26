@@ -54,20 +54,20 @@ func parseTrap(data []byte, community string) (out core.Event, ok bool) {
 	if oid == "" || len(oid) > 400 {
 		return out, false
 	}
-	name, severity := "Gerätemeldung", 5
+	name, severity := "Device notification", 5
 	switch oid {
 	case genericOID + "1":
-		name, severity = "Kaltstart", 4
+		name, severity = "Cold start", 4
 	case genericOID + "2":
-		name = "Warmstart"
+		name = "Warm start"
 	case genericOID + "3":
-		name, severity = "Verbindung getrennt", 3
+		name, severity = "Link down", 3
 	case genericOID + "4":
-		name, severity = "Verbindung hergestellt", 6
+		name, severity = "Link up", 6
 	case genericOID + "5":
-		name, severity = "Anmeldung fehlgeschlagen", 4
+		name, severity = "Authentication failure", 4
 	case genericOID + "6":
-		name, severity = "EGP-Nachbar verloren", 3
+		name, severity = "EGP neighbor lost", 3
 	}
 	for _, v := range p.Variables {
 		if strings.HasPrefix(v.Name, ifIndexOID) && v.Type == snmp.Integer {

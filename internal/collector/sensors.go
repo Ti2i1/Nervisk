@@ -108,9 +108,9 @@ func physicalSensors(d *core.Device, parts, rows table, cisco bool, seen map[int
 		case 8:
 			s.Category, s.Unit = "temperature", "°C"
 		case 9:
-			s.Category, s.Unit = "humidity", "% rF"
+			s.Category, s.Unit = "humidity", "% RH"
 		case 10:
-			s.Category, s.Unit = "fan", "U/min"
+			s.Category, s.Unit = "fan", "rpm"
 		case 11:
 			s.Category, s.Unit = "fan", "m³/min"
 		case 12:
@@ -124,9 +124,9 @@ func physicalSensors(d *core.Device, parts, rows table, cisco bool, seen map[int
 		seen[idx] = true
 		if status != 1 {
 			s.Status = "unknown"
-			s.Note = "Nicht verfügbar"
+			s.Note = "Unavailable"
 			if status == 3 {
-				s.Status, s.Note = "down", "Sensorfehler"
+				s.Status, s.Note = "down", "Sensor failure"
 			}
 			addSensor(d, s)
 			continue
@@ -136,18 +136,18 @@ func physicalSensors(d *core.Device, parts, rows table, cisco bool, seen map[int
 		precision, hasPrecision := integer(row[3])
 		if !ok || raw <= -1_000_000_000 || raw >= 1_000_000_000 ||
 			(kind == 9 && (raw < 0 || raw > 100)) || (kind == 10 && raw < 0) {
-			s.Status, s.Note = "unknown", "Kein gültiger Messwert"
+			s.Status, s.Note = "unknown", "Invalid reading"
 		} else if kind == 12 {
 			switch raw {
 			case 1:
-				s.Note = "Ja"
+				s.Note = "Yes"
 			case 2:
-				s.Note = "Nein"
+				s.Note = "No"
 			default:
 				s.Status = "unknown"
 			}
 		} else if !hasScale || scale < 1 || scale > 17 || !hasPrecision || precision < -8 || precision > 9 {
-			s.Status, s.Note = "unknown", "Skalierung fehlt oder ist ungültig"
+			s.Status, s.Note = "unknown", "Missing or invalid scaling factor"
 		} else {
 			n := float64(raw) * math.Pow10(int(3*(scale-9)-max(precision, 0)))
 			s.Value = value(n)
@@ -191,7 +191,7 @@ func capacities(d *core.Device, rows table, cisco bool) {
 				s.Category = "memory"
 			case "1.3.6.1.2.1.25.2.1.3":
 				s.Category = "memory"
-				s.Note = "Virtueller Speicher"
+				s.Note = "Virtual memory"
 			case "1.3.6.1.2.1.25.2.1.9":
 				s.Note = "Flash"
 			}

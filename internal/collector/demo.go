@@ -39,12 +39,12 @@ func Demo(now time.Time) ([]core.Device, []core.Link) {
 		}
 		if i == 6 {
 			d.Status = "down"
-			d.Message = "Keine Antwort im Demo-Netz"
+			d.Message = "No response from the simulated device"
 			d.LastSeen = ts - 960
 			d.Latency = nil
 			d.Uptime = 0
 		}
-		d.Details = []core.Detail{{Label: "Seriennummer", Value: fmt.Sprintf("DEMO-%04d", i+1)}}
+		d.Details = []core.Detail{{Label: "Serial number", Value: fmt.Sprintf("DEMO-%04d", i+1)}}
 		d.Sensors = DemoSensors(i, ts, s.vendor == "Cisco")
 		if s.vendor == "Cisco" {
 			d.Details = append(d.Details, core.Detail{Label: "Software", Value: "IOS XE 17.12.4"})
@@ -59,9 +59,9 @@ func Demo(now time.Time) ([]core.Device, []core.Link) {
 			if s.kind != "switch" {
 				name = fmt.Sprintf("eth%d", j)
 			}
-			p := core.Port{ID: fmt.Sprintf("%s:%d", d.ID, j+1), Name: name, Speed: speed, MAC: fmt.Sprintf("02:00:00:00:%02x:%02x", i, j+1), MTU: 1500, Duplex: "Vollduplex", Status: "up"}
+			p := core.Port{ID: fmt.Sprintf("%s:%d", d.ID, j+1), Name: name, Speed: speed, MAC: fmt.Sprintf("02:00:00:00:%02x:%02x", i, j+1), MTU: 1500, Duplex: "Full duplex", Status: "up"}
 			if i == 0 {
-				p.Alias = []string{"WAN-Uplink", "Distribution", "Standort Hamburg", "Storage", "Anwendungen", "Backup", "Büro 1", "Büro 2", "VoIP", "Drucker", "Management", "Reserve"}[j]
+				p.Alias = []string{"WAN uplink", "Distribution", "Hamburg site", "Storage", "Applications", "Backup", "Office 1", "Office 2", "VoIP", "Printers", "Management", "Spare"}[j]
 			}
 			if i == 0 && j == 11 {
 				p.Status = "disabled"

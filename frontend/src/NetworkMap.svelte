@@ -56,17 +56,17 @@
 </script>
 <section class={["panel map",{full}]}>
  <div class="panelhead">
-  <h2>{full?'Netzwerkkarte':'Topologie'}</h2>
+  <h2>{full?'Network map':'Topology'}</h2>
   {#if full}
    <div class="maptools">
-    <span class="muted">{links.length} Verbindungen</span>
-    <button class="iconbtn" aria-label="Verkleinern" disabled={zoom<=1} onclick={()=>zoom-=.25}><Minus size={16}/></button>
-    <span>{zoom*100} %</span>
-    <button class="iconbtn" aria-label="Vergrößern" disabled={zoom>=2.5} onclick={()=>zoom+=.25}><Plus size={16}/></button>
-    <button class="iconbtn" title="Layout zurücksetzen" aria-label="Layout zurücksetzen" onclick={()=>{custom={};zoom=1;localStorage.removeItem('sn.pos.'+snapshot.mode)}}><RotateCcw size={16}/></button>
+    <span class="muted">{links.length} links</span>
+    <button class="iconbtn" aria-label="Zoom out" disabled={zoom<=1} onclick={()=>zoom-=.25}><Minus size={16}/></button>
+    <span>{zoom*100}%</span>
+    <button class="iconbtn" aria-label="Zoom in" disabled={zoom>=2.5} onclick={()=>zoom+=.25}><Plus size={16}/></button>
+    <button class="iconbtn" title="Reset layout" aria-label="Reset layout" onclick={()=>{custom={};zoom=1;localStorage.removeItem('sn.pos.'+snapshot.mode)}}><RotateCcw size={16}/></button>
    </div>
   {:else}
-   <button class="iconbtn" title="Topologie öffnen" aria-label="Topologie öffnen" onclick={expand}><Maximize2 size={16}/></button>
+   <button class="iconbtn" title="Open topology" aria-label="Open topology" onclick={expand}><Maximize2 size={16}/></button>
   {/if}
  </div>
  <div class="viewport">
@@ -78,7 +78,7 @@
    </svg>
    {#each nodes as node (node.id)}
     <button class={["node",node.state,{hub:node.core}]} style:left={node.x+'%'} style:top={node.y+'%'}
-     title={node.device.name+' · '+node.device.address+' · '+status[node.state]} aria-label={node.device.name+' öffnen'}
+     title={node.device.name+' · '+node.device.address+' · '+status[node.state]} aria-label={'Open '+node.device.name}
      onpointerenter={()=>selected=node.id} onpointerleave={()=>selected=''}
      onpointerdown={e=>start(e,node.id,node.x,node.y)} onpointermove={move} onpointerup={finish}
      onpointercancel={finish} onclick={e=>{if(!moved||e.detail===0)openDevice(node.device)}}>
@@ -91,9 +91,9 @@
  </div>
  <div class="mapfooter">
   {#each ['up','warning','down'] as state}
-   <span><i class={'dot '+state}></i>{state==='up'?'Online':state==='down'?'Offline':'Warnung'}</span>
+   <span><i class={'dot '+state}></i>{state==='up'?'Online':state==='down'?'Offline':'Warning'}</span>
   {/each}
-  {#if full}<small class="muted">Geräte zum Verschieben ziehen</small>{/if}
+  {#if full}<small class="muted">Drag devices to move them</small>{/if}
  </div>
 </section>
 <style>

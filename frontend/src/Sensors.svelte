@@ -8,9 +8,9 @@
  let query=$state(''),selected=$state(''),hours=$state(24),error=$state('')
  let data=$state.raw<{key:string;trend:Trend}>()
  let width=$state(640),pointer=$state<number|null>(null)
- const names:Record<string,string>={cpu:'Prozessor',memory:'Speicher',storage:'Datenträger',fan:'Kühlung',temperature:'Temperatur',voltage:'Spannung',current:'Strom',optics:'Optik',supply:'Stromversorgung',power:'Leistung',poe:'Power over Ethernet',humidity:'Luftfeuchte',frequency:'Frequenz',network:'Netzwerk',state:'Status'}
- const states={up:'OK',warning:'Warnung',down:'Fehler',unknown:'Unbekannt',disabled:'Inaktiv'}
- const ranges=[{h:3,title:'3 Std.'},{h:24,title:'24 Std.'},{h:168,title:'7 Tage'}]
+ const names:Record<string,string>={cpu:'Processor',memory:'Memory',storage:'Storage',fan:'Cooling',temperature:'Temperature',voltage:'Voltage',current:'Current',optics:'Optics',supply:'Power supply',power:'Power',poe:'Power over Ethernet',humidity:'Humidity',frequency:'Frequency',network:'Network',state:'Status'}
+ const states={up:'OK',warning:'Warning',down:'Error',unknown:'Unknown',disabled:'Inactive'}
+ const ranges=[{h:3,title:'3 hr'},{h:24,title:'24 hr'},{h:168,title:'7 days'}]
  let filtered=$derived((device.sensors??[]).filter(s=>[s.name,s.source,names[s.category]].join(' ').toLowerCase().includes(query.trim().toLowerCase())))
  let sensor=$derived(filtered.find(s=>s.id===selected)??filtered[0])
  let key=$derived([snapshot.mode,device.id,sensor?.id,sensor?.unit,hours].join(':'))
@@ -34,7 +34,7 @@
   if(s.unit==='W'&&v!==0&&Math.abs(v)<.1){
    return Math.abs(v)<.001?num(v*1e6,1)+' µW':num(v*1000,2)+' mW'
   }
-  const digits=short?Math.min(5,Math.max(1,-Math.floor(Math.log10(Math.max(.000001,(stats.hi-stats.lo)/4))))):s.unit==='U/min'?0:s.unit==='°C'||s.unit==='%'?1:2
+  const digits=short?Math.min(5,Math.max(1,-Math.floor(Math.log10(Math.max(.000001,(stats.hi-stats.lo)/4))))):s.unit==='rpm'?0:s.unit==='°C'||s.unit==='%'?1:2
   return num(v,digits)+' '+(s.unit??'')
  }
  let stats=$derived.by(()=>{
@@ -72,13 +72,13 @@
   if(!trend||!sensor)return
   const lines=['source,device_id,sensor_id,unit,timestamp_utc,step_seconds,count,min,mean,max']
   for(const p of points)lines.push([snapshot.mode,device.id,sensor.id,sensor.unit,new Date(1000*p.time).toISOString(),trend.step,p.samples,p.low,p.mean,p.high].join(','))
-  try{if(await api.save(lines.join('\r\n')+'\r\n','Sensor-'+snapshot.mode))finished('Messwerte exportiert')}catch(e){finished(errorText(e))}
+  try{if(await api.save(lines.join('\r\n')+'\r\n','Sensor-'+snapshot.mode))finished('Readings exported')}catch(e){finished(errorText(e))}
  }
 </script>
 
 <section class="panel instruments">
  <div class="picker">
-  <label><Search size={16}/><input aria-label="Messwerte filtern" placeholder="Messwerte filtern" type="search" bind:value={query}/></label>
+  <label><Search size={16}/><input aria-label="Filter sensors" placeholder="Filter sensors" type="search" bind:value={query}/></label>
   <div class="choices">
    {#each filtered as s (s.id)}
     <button class={['instrument',s.status,{active:s.id===sensor?.id}]} aria-label={s.name} aria-pressed={s.id===sensor?.id} onclick={()=>selected=s.id}>
@@ -95,19 +95,19 @@
     <div><h2>{sensor.name}</h2><small>{names[sensor.category]??sensor.category} · {sensor.source}</small></div>
     <span class={['badge',sensor.status]}><i class="dot"></i>{states[sensor.status]}</span>
     {#if sensor.unit}
-     <button class="btn" aria-label="Messwerte als CSV" title="Messwerte als CSV" onclick={download} disabled={!points.length}><Download size={15}/>CSV</button>
+     <button class="btn" aria-label="Export readings" title="Export readings" onclick={download} disabled={!points.length}><Download size={15}/>CSV</button>
     {/if}
    </div>
    <div class="reading">
     <strong>{format(sensor,sensor.value)}</strong>
     {#if sensor.capacity&&sensor.value!==null}
-     <span>von {format(sensor,sensor.capacity)} · {format(sensor,Math.max(0,sensor.capacity-sensor.value))} frei</span>
+     <span>of {format(sensor,sensor.capacity)} · {format(sensor,Math.max(0,sensor.capacity-sensor.value))} free</span>
     {/if}
     {#if sensor.note&&sensor.unit}<span>{sensor.note}</span>{/if}
    </div>
    {#if sensor.unit}
     <div class="charthead">
-     <small class="row"><i></i>Mittelwert<span></span>Min. bis Max.</small>
+     <small class="row"><i></i>Mean<span></span>Min–max</small>
      <div class="tabs">
       {#each ranges as r}
        <button class={{active:hours===r.h}} aria-pressed={hours===r.h} onclick={()=>hours=r.h}>{r.title}</button>
@@ -117,7 +117,7 @@
     {#if error}<div class="notice">{error}</div>
     {:else if trend&&points.length}
      <div class="trend" bind:clientWidth={width}>
-      <svg {width} height="222" role="img" aria-label={'Verlauf · '+sensor.name} onpointermove={e=>pointer=e.clientX-e.currentTarget.getBoundingClientRect().left} onpointerleave={()=>pointer=null}>
+      <svg {width} height="222" role="img" aria-label={'History · '+sensor.name} onpointermove={e=>pointer=e.clientX-e.currentTarget.getBoundingClientRect().left} onpointerleave={()=>pointer=null}>
        {#each [0,.25,.5,.75,1] as scale}
         <line x1={left} x2={left+plotWidth} y1={top+scale*height} y2={top+scale*height} stroke="var(--grid)" stroke-dasharray="3 4"/>
         <text x={left-9} y={top+scale*height+4} text-anchor="end">{format(sensor,stats.hi-scale*(stats.hi-stats.lo),true)}</text>
@@ -143,23 +143,23 @@
       {#if hit}
        <div class="tip" style:left={Math.max(0,Math.min(width-175,x(hit.time)+(x(hit.time)>width*.6?-172:12)))+'px'}>
         <b>{stamp(hit.time)}</b>
-        <span>Min. {format(sensor,hit.low)}</span><span>Ø {format(sensor,hit.mean)}</span><span>Max. {format(sensor,hit.high)}</span>
+        <span>Min {format(sensor,hit.low)}</span><span>Mean {format(sensor,hit.mean)}</span><span>Max {format(sensor,hit.high)}</span>
        </div>
       {/if}
      </div>
      <div class="range-stats">
       <div><small>Minimum</small>{format(sensor,stats.min)}</div>
-      <div><small>Mittelwert</small>{format(sensor,stats.mean)}</div>
+      <div><small>Mean</small>{format(sensor,stats.mean)}</div>
       <div><small>Maximum</small>{format(sensor,stats.max)}</div>
      </div>
-     <small class="resolution">{trend.step/60} Min. pro Intervall · fehlende Messungen bleiben leer</small>
-    {:else if !trend}<div class="empty">Lade Messwerte …</div>
-    {:else}<div class="empty">Noch keine Messungen im gewählten Zeitraum.</div>{/if}
+     <small class="resolution">{trend.step/60} min per interval · gaps indicate missing readings</small>
+    {:else if !trend}<div class="empty">Loading readings…</div>
+    {:else}<div class="empty">No readings in this time range.</div>{/if}
    {:else}
-    <div class="empty"><Activity size={21}/>Dieses Bauteil meldet einen Zustand ohne numerischen Messwert.</div>
+    <div class="empty"><Activity size={21}/>This component reports a status only.</div>
    {/if}
   </div>
- {:else}<div class="empty">Keine passenden Messwerte.</div>{/if}
+ {:else}<div class="empty">No matching sensors.</div>{/if}
 </section>
 <style>
  .instruments{display:grid;grid-template-columns:minmax(265px,33%) minmax(0,1fr);overflow:hidden;margin-bottom:18px}

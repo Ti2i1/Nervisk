@@ -12,26 +12,26 @@
 </script>
 <div class="summary">
  <button class="panel kpi" onclick={()=>go('devices')}>
-  <div class="k-title"><span class="k-icon"><Server size={17}/></span>Geräte online</div>
+  <div class="k-title"><span class="k-icon"><Server size={17}/></span>Devices online</div>
   <div class="k-value">{online}<span>/ {snapshot.devices.length}</span></div>
   <div class={['k-note',down?'red':'green']}><i class="dot"></i>{down} offline</div>
  </button>
  <button class="panel kpi" onclick={()=>go('traffic')}>
-  <div class="k-title"><span class="k-icon"><Cable size={17}/></span>Aktive Ports</div>
+  <div class="k-title"><span class="k-icon"><Cable size={17}/></span>Active ports</div>
   <div class="k-value">{ports}<span>/ {rows.length}</span></div>
   <div class="blocks" aria-hidden="true">
    {#each Array(16) as _,i}<i class={{on:rows.length&&i<Math.floor(16*ports/rows.length)}}></i>{/each}
   </div>
  </button>
  <button class="panel kpi" onclick={()=>go('devices')}>
-  <div class="k-title"><span class="k-icon"><Activity size={18}/></span>Ø Latenz</div>
+  <div class="k-title"><span class="k-icon"><Activity size={18}/></span>Avg. latency</div>
   <div class="k-value">{delays.length?num(delays.reduce((s,d)=>s+d,0)/delays.length):'–'}<span>ms</span></div>
-  <div class="k-note">{delays.length?delays.length+' Ziele':'Keine Ziele'}</div>
+  <div class="k-note">{delays.length?delays.length+' targets':'No targets'}</div>
  </button>
  <button class="panel kpi" onclick={()=>go('alarms')}>
-  <div class="k-title"><span class="k-icon"><BellRing size={17}/></span>Aktive Alarme</div>
+  <div class="k-title"><span class="k-icon"><BellRing size={17}/></span>Active alarms</div>
   <div class="k-value">{open.length}</div>
-  <div class={['k-note',critical?'red':'green']}><i class="dot"></i>{critical} kritisch</div>
+  <div class={['k-note',critical?'red':'green']}><i class="dot"></i>{critical} critical</div>
  </button>
 </div>
 <style>

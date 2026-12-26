@@ -7,8 +7,8 @@
  let {snapshot,notify,openDevice}:{snapshot:Snapshot;notify:(msg:string)=>void;openDevice:(d:Device)=>void}=$props()
  let journal=$state.raw<Journal>(),error=$state(''),kind=$state(''),severity=$state(7),search=$state('')
  let fetching=$state(false)
- const levels=['Notfall','Alarm','Kritisch','Fehler','Warnung','Hinweis','Info','Debug']
- const tabs=[{key:'',name:'Alle'},{key:'syslog',name:'Syslog'},{key:'trap',name:'SNMP-Traps'}]
+ const levels=['Emergency','Alert','Critical','Error','Warning','Notice','Info','Debug']
+ const tabs=[{key:'',name:'All'},{key:'syslog',name:'Syslog'},{key:'trap',name:'SNMP traps'}]
  let filtered=$derived(!!search||severity<7||!!kind)
  let devices=$derived(new Map(snapshot.devices.map(d=>[d.id,d])))
  let total=$derived(journal?.items.reduce((sum,e)=>sum+e.count,0)??0)
@@ -26,7 +26,7 @@
   const lines=['source,received_utc,sender,device,transport,severity,topic,message,count']
   for(const r of journal.items)lines.push([snapshot.mode,new Date(r.time*1000).toISOString(),textCell(r.source),textCell(devices.get(r.device??'')?.name??''),r.kind,r.severity,textCell(r.topic),textCell(r.message),r.count].join(','))
   try{
-   if(await api.save(lines.join('\r\n')+'\r\n','Ereignisse-'+snapshot.mode))notify('Ereignisse exportiert')
+   if(await api.save(lines.join('\r\n')+'\r\n','Events-'+snapshot.mode))notify('Events exported')
   }catch(e){notify(errorText(e))}
  }
 </script>
@@ -34,21 +34,21 @@
 {#snippet receiver(name:string,r:Receiver)}
  <span class={['badge',r.active?'up':r.address?'down':'unknown']}>
   <i class="dot"></i>
-  {name} · {r.active?r.address:r.address?'Unterbrochen':'Aus'}
+  {name} · {r.active?r.address:r.address?'Interrupted':'Off'}
  </span>
- {#if r.rejected}<span class="amber">{r.rejected} verworfen</span>{/if}
+ {#if r.rejected}<span class="amber">{r.rejected} rejected</span>{/if}
 {/snippet}
 
 <section class="panel journal">
  <div class="panelhead">
-  <h2 class="row"><RadioTower size={18}/>Eingang</h2>
+  <h2 class="row"><RadioTower size={18}/>Event journal</h2>
   {#if snapshot.mode==='demo'}
-   <span class="muted">Simulierte Meldungen</span>
+   <span class="muted">Simulated messages</span>
   {:else if journal}
    {@render receiver('Syslog',journal.syslog)}
-   {@render receiver('SNMP-Traps',journal.traps)}
+   {@render receiver('SNMP traps',journal.traps)}
   {/if}
-  <button class="btn" disabled={!journal?.items.length||fetching||!!error} onclick={download}><Download size={15}/>Ereignisse als CSV</button>
+  <button class="btn" disabled={!journal?.items.length||fetching||!!error} onclick={download}><Download size={15}/>Export events</button>
  </div>
  <div class="filters">
   <div class="tabs">
@@ -56,19 +56,19 @@
     <button class={{active:tab.key===kind}} aria-pressed={kind===tab.key} onclick={()=>kind=tab.key}>{tab.name}</button>
    {/each}
   </div>
-  <select aria-label="Schweregrad" bind:value={severity}>
-   <option value={7}>Alle Schweregrade</option>
-   <option value={6}>Ab Info</option>
-   <option value={5}>Ab Hinweis</option>
-   <option value={4}>Ab Warnung</option>
-   <option value={3}>Ab Fehler</option>
-   <option value={2}>Ab Kritisch</option>
-   <option value={1}>Ab Alarm</option>
-   <option value={0}>Nur Notfälle</option>
+  <select aria-label="Severity" bind:value={severity}>
+   <option value={7}>All severities</option>
+   <option value={6}>Info and above</option>
+   <option value={5}>Notice and above</option>
+   <option value={4}>Warning and above</option>
+   <option value={3}>Error and above</option>
+   <option value={2}>Critical and above</option>
+   <option value={1}>Alert and above</option>
+   <option value={0}>Emergency only</option>
   </select>
-  <label><Search size={16}/><input aria-label="Ereignisse durchsuchen" type="search" placeholder="IP, Kategorie oder Meldung" maxlength="60" bind:value={search}/></label>
+  <label><Search size={16}/><input aria-label="Search events" type="search" placeholder="IP, topic or message" maxlength="60" bind:value={search}/></label>
   {#if filtered}
-   <button class="iconbtn bordered" title="Filter zurücksetzen" aria-label="Filter zurücksetzen" onclick={()=>{kind='';severity=7;search=''}}><FilterX size={15}/></button>
+   <button class="iconbtn bordered" title="Reset filters" aria-label="Reset filters" onclick={()=>{kind='';severity=7;search=''}}><FilterX size={15}/></button>
   {/if}
  </div>
  {#if error}
@@ -77,7 +77,7 @@
   {#if journal.items.length}
    <div class="tablewrap" aria-busy={fetching}>
     <table>
-     <thead><tr><th>Empfangen</th><th>Stufe</th><th>Absender</th><th>Quelle</th><th>Meldung</th><th>Anzahl</th></tr></thead>
+     <thead><tr><th>Received</th><th>Severity</th><th>Sender</th><th>Source</th><th>Message</th><th>Count</th></tr></thead>
      <tbody>
       {#each journal.items as item (item.id)}
        {const d=$derived(devices.get(item.device??''))}
@@ -92,7 +92,7 @@
           <span class="mono">{item.source}</span>
          {/if}
         </td>
-        <td>{item.kind==='syslog'?'Syslog':'SNMP-Trap'}<small class="subline" title={item.topic}>{item.topic}</small></td>
+        <td>{item.kind==='syslog'?'Syslog':'SNMP trap'}<small class="subline" title={item.topic}>{item.topic}</small></td>
         <td class="message">{item.message}</td>
         <td>{item.count}×</td>
        </tr>
@@ -100,18 +100,18 @@
      </tbody>
     </table>
    </div>
-   <p>{journal.more?'Neueste 200 Einträge':journal.items.length+' '+(journal.items.length===1?'Eintrag':'Einträge')} · {total} {total===1?'Meldung':'Meldungen'} in dieser Ansicht. Identische Meldungen eines Absenders werden pro Minute zusammengefasst.</p>
+   <p>{journal.more?'Latest 200 entries':journal.items.length+' '+(journal.items.length===1?'entry':'entries')} · {total} {total===1?'message':'messages'} in view. Repeated messages from the same sender are grouped by minute.</p>
   {:else if filtered}
-   <div class="empty" role="status"><Inbox size={24}/>Keine Ereignisse für diese Filter.</div>
+   <div class="empty" role="status"><Inbox size={24}/>No events match these filters.</div>
   {:else if !journal.syslog.active && !journal.traps.active}
    <div class="setup">
-    <h2>Keine Empfänger aktiv</h2>
-    <p>Für Syslog beim Programmstart die Empfangsadresse und die erlaubten Absender angeben. Dieses Beispiel nimmt nur lokale UDP-Meldungen an.</p>
+    <h2>No active receivers</h2>
+    <p>To receive syslog messages, specify the local address and allowed senders at startup. This example accepts local UDP messages only.</p>
     <code>-syslog 127.0.0.1:5514 -event-sources 127.0.0.1</code>
-    <p>SNMPv1- und v2c-Traps lassen sich über <code>-traps</code> mit einer eigenen Community in der Umgebung einschalten. Beide Protokolle übertragen unverschlüsselt. Nur in einem geschützten Management-Netz einsetzen.</p>
+    <p>For SNMPv1 and v2c traps, set <code>STEADYNET_TRAP_COMMUNITY</code> and start with <code>-traps</code>. Use a trusted management network for both unencrypted protocols.</p>
    </div>
   {:else}
-   <div class="empty"><Inbox size={24}/>Noch keine Meldungen empfangen.</div>
+   <div class="empty"><Inbox size={24}/>Waiting for messages.</div>
   {/if}
  {/if}
 </section>

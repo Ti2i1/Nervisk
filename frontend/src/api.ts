@@ -28,8 +28,8 @@ async function request<T>(route:string,parameters:Record<string,unknown>,post=fa
  if(post){init.body=JSON.stringify(parameters);headers['Content-Type']='application/json'}
  else route+='?'+new URLSearchParams(Object.entries(parameters).map(([k,v])=>[k,String(v)]))
  const response=await fetch('/api/v1/'+route,init)
- if(response.status===401)throw new Error('Öffne den vollständigen Link aus dem SteadyNet-Terminal.')
- if(!response.ok)throw new Error((await response.json().catch(()=>({}))).error||'Der lokale Dienst antwortet nicht.')
+ if(response.status===401)throw new Error('Open the full link printed by the SteadyNet service.')
+ if(!response.ok)throw new Error((await response.json().catch(()=>({}))).error||'The local service is not responding.')
  return response.json()
 }
 export const api={

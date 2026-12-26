@@ -24,7 +24,7 @@ func New(e *monitor.Engine, registry *monitor.Registry, assets fs.FS, host, toke
 		w.Header().Set("Content-Type", "application/json")
 		if err != nil {
 			status := http.StatusInternalServerError
-			msg := "Lokaler Speicherfehler"
+			msg := "Local storage error"
 			switch {
 			case errors.Is(err, storage.ErrNotFound):
 				status = http.StatusNotFound

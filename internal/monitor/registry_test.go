@@ -99,7 +99,7 @@ func TestKeyring(t *testing.T) {
 	}
 }
 func TestTopology(t *testing.T) {
-	n := network{state: core.State{Devices: []core.Device{{ID: "a", Name: "CORE"}, {ID: "b", Name: "other", Details: []core.Detail{{Label: "Systemname", Value: "edge"}}}}}, links: map[string][]core.Link{"a": {{From: "a", To: "EDGE", Source: "LLDP"}, {From: "a", To: "unknown", Source: "LLDP"}}, "b": {{From: "b", To: "core", Source: "CDP"}}}}
+	n := network{state: core.State{Devices: []core.Device{{ID: "a", Name: "CORE"}, {ID: "b", Name: "other", Details: []core.Detail{{Label: "System name", Value: "edge"}}}}}, links: map[string][]core.Link{"a": {{From: "a", To: "EDGE", Source: "LLDP"}, {From: "a", To: "unknown", Source: "LLDP"}}, "b": {{From: "b", To: "core", Source: "CDP"}}}}
 	n.rebuildLinks()
 	if len(n.state.Links) != 1 || n.state.Links[0].To != "b" {
 		t.Fatal(n.state.Links)
