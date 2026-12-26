@@ -19,7 +19,8 @@ Diese Datei und die Git-Historie sind die Übergabe zwischen Arbeitssitzungen. V
 - [x] Tests, erste Pakete und Betriebsanleitung
 - [x] NetFlow v5/v9, IPFIX und sFlow v5 mit Top Talkers, Filterung und CSV
 - [ ] Ressourcen- und Langzeittests an größeren Installationen
-- [ ] Syslog, SNMP-Traps und Benachrichtigungen
+- [x] Syslog, SNMPv1/v2c-Traps und wiederholte Meldungen im Ereignisprotokoll
+- [ ] Benachrichtigungen, SNMPv3-Traps und Eskalation
 - [ ] Erweiterte Geräteprofile und Sensordaten
 - [ ] Versionsvergleich für Konfigurationen und gesicherte Geräteverwaltung
 - [ ] GitHub-Remote prüfen, Quellcode veröffentlichen, wenn verfügbar

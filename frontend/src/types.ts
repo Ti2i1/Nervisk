@@ -1,5 +1,5 @@
 export type Mode='live'|'demo'
-export type Page='flows'|'health'|'overview'|'devices'|'traffic'|'map'|'alarms'|'audit'|'settings'
+export type Page='events'|'flows'|'health'|'overview'|'devices'|'traffic'|'map'|'alarms'|'audit'|'settings'
 export type Status='up'|'warning'|'down'|'unknown'|'disabled'
 export interface Point{ time:number;rx:number;tx:number;valid:boolean }
 export interface Port extends Point{
@@ -46,3 +46,7 @@ export interface FlowReport {
  ports:FlowRow[]
  formats:FlowRow[]
 }
+
+export interface Receiver{address:string;active:boolean;rejected:number}
+export interface NetworkEvent{id:number;time:number;source:string;kind:'syslog'|'trap';severity:number;topic:string;message:string;count:number;device?:string}
+export interface Journal{syslog:Receiver;traps:Receiver;items:NetworkEvent[];more:boolean}

@@ -1,6 +1,6 @@
 <script lang="ts">
  import {onMount,tick} from 'svelte'
- import {LayoutDashboard,Server,Workflow,ChartSpline,ChartPie,Bell,ScrollText,Settings,Sun,Moon,PanelLeft,ChevronRight,ChevronDown,Search,Pause,Play,X,Database,Radio,FlaskConical,RefreshCw,SlidersHorizontal,Check,Activity,ScanLine} from '@lucide/svelte'
+ import {LayoutDashboard,Server,Workflow,ChartSpline,ChartPie,RadioTower,Bell,ScrollText,Settings,Sun,Moon,PanelLeft,ChevronRight,ChevronDown,Search,Pause,Play,X,Database,Radio,FlaskConical,RefreshCw,SlidersHorizontal,Check,Activity,ScanLine} from '@lucide/svelte'
  import type {Page,Mode,Snapshot,Device,Port,Alarm,Audit} from './types'
  import {api} from './api'
  import {clock,errorText,stamp} from './format'
@@ -9,6 +9,7 @@
  import Inventory from './Inventory.svelte'
  import Traffic from './Traffic.svelte'
  import Flows from './Flows.svelte'
+ import Journal from './Journal.svelte'
  import PortTable from './PortTable.svelte'
  import Incidents from './Incidents.svelte'
  import PortRanking from './PortRanking.svelte'
@@ -24,6 +25,7 @@
   {id:'traffic',name:'Traffic',title:'Traffic-Analyse',icon:ChartSpline},
   {id:'flows',name:'Flows',title:'Flow-Analyse',icon:ChartPie},
   {id:'alarms',name:'Alarme',title:'Alarme',icon:Bell},
+  {id:'events',name:'Ereignisse',title:'Netzwerkereignisse',icon:RadioTower},
   {id:'health',name:'Verfügbarkeit',title:'Verfügbarkeit',icon:Activity},
   {id:'audit',name:'Protokoll',title:'Änderungsprotokoll',icon:ScrollText},
   {id:'settings',name:'Einstellungen',title:'Einstellungen',icon:Settings}
@@ -203,6 +205,8 @@
       <NetworkMap {snapshot} {openDevice} full expand={()=>{}}/>
      {:else if page==='alarms'}
       <Incidents {snapshot} {openAlarm} {ack} full expand={()=>{}}/>
+     {:else if page==='events'}
+      <Journal {snapshot} {notify} {openDevice}/>
      {:else if page==='health'}
       <Availability {snapshot} {openDevice} {notify}/>
      {:else if page==='audit'}

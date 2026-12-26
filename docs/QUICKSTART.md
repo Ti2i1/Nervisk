@@ -59,6 +59,22 @@ Für den Einsatz im eigenen Management-Netz die lokale Adresse und den UDP-Port 
 - Die letzte Minute läuft noch. Empfangszeiten sind keine exakten Übertragungszeiten. Bei mehreren Exportern können sich Beobachtungen überschneiden. Der Exporter-Filter trennt die Daten. CSV enthält die sichtbaren Ranglisten und Minutenwerte.
 - SteadyNet speichert diese Summen nur im RAM. Nach einem Neustart ist der Verlauf leer. Pro Minute werden maximal 2.048 Kombinationen aus Absender, Format, Quell- und Zieladresse, Protokoll und Zielport gezählt. Der Empfänger nimmt bis zu 2.000 Datagramme pro Sekunde mit je maximal 9.216 Byte entgegen. Er meldet erkannte Verwerfungen. Verluste im Netz oder im Betriebssystem kann diese Anzeige nicht erkennen.
 
+## Ereignisse aus dem Netzwerk
+
+Die Seite **Ereignisse** ist für empfangene Meldungen gedacht. Eigene Bedienaktionen sind unter **Protokoll** zu finden. Der Empfang ist bei Desktop und Dienst standardmäßig aus. Ein Aufruf für Tests auf demselben Rechner ist etwa
+
+```sh
+./steadynetd -syslog 127.0.0.1:5514 -event-sources 127.0.0.1
+```
+
+Der Empfänger akzeptiert UTF-8-Meldungen mit Syslog-Priorität über UDP, darunter gängige RFC-3164- und RFC-5424-Formate. Strukturierte Zusatzfelder aus RFC 5424 werden ausgelassen. Es zählt der lokale Empfangszeitpunkt. Meldungstexte sind auf 1.024 Byte begrenzt. Häufige Schlüsselwörter wie `password=` werden vorsorglich maskiert. Über die weitergeleiteten Daten entscheidet der Absender. Vertrauliche Inhalte bereits dort herausfiltern.
+
+Optional aktiviert `-traps 127.0.0.1:1162` einen getrennten Empfänger für SNMPv1- und v2c-Traps. Dafür eine **eigene** Community über `STEADYNET_TRAP_COMMUNITY` aus der Geheimnisverwaltung des Prozesses bereitstellen. Die Community wird geprüft. In die Datenbank gelangen die Benachrichtigungs-OID, ein eventuell vorhandener Schnittstellenindex und eine Einordnung bekannter Meldungstypen. SNMPv3 ist für die aktive Abfrage verfügbar. SNMPv3-Traps und Informs werden zurzeit nicht verarbeitet.
+
+Beide Empfänger verwenden `-event-sources` als Liste von bis zu 64 einzelnen Absender-IPs. UDP überträgt diese Informationen im Klartext und Absenderadressen können gefälscht sein. Nur innerhalb eines abgeschirmten Management-Netzes einsetzen. Die Empfänger nehmen jeweils höchstens 100 Datagramme pro Sekunde und 8.192 Byte je Meldung an. Verworfene Nachrichten werden je Empfänger seit dem Start gezählt.
+
+Eindeutig zugeordnete IP-Adressen verlinken zum Gerät. Identische Nachrichten werden pro Minute zusammengefasst. Das Journal enthält bis zu 20.000 Einträge für maximal sieben Tage zuzüglich des Bereinigungsintervalls. Die Ansicht und der CSV-Export zeigen die neuesten 200 Treffer. Die Filter beziehen sich auf die numerische Syslog-Stufe und auf IP, Kategorie oder Text. Für Testmeldungen ist die Suche im Demo-Netz unabhängig vom echten Journal.
+
 ## Daten und Grenzen
 
 Die SQLite-Datei `metrics.db` liegt unter Linux in `$XDG_CONFIG_HOME/SteadyNet` oder `~/.config/SteadyNet`, unter Windows in `%AppData%\SteadyNet`. Mit `-data <Verzeichnis>` kann eine eigene Datenablage gewählt werden. Für eine konsistente Dateisicherung beide Programme beenden und das Datenverzeichnis vollständig kopieren. Der Schlüsselbund ist separat zu sichern. Die Datenbank enthält interne Geräteinformationen und ist nicht selbst verschlüsselt. Lokale Dateiberechtigungen und Datenträgerverschlüsselung beachten.
