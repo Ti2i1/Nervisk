@@ -54,6 +54,9 @@ func (s *Store) DeleteTarget(t core.Target, now int64) error {
 		return err
 	}
 	defer tx.Rollback()
+	if _, err = tx.Exec("DELETE FROM maintenance WHERE device=?", t.ID); err != nil {
+		return err
+	}
 	if _, err = tx.Exec("DELETE FROM targets WHERE id=?", t.ID); err != nil {
 		return err
 	}

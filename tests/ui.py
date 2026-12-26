@@ -80,6 +80,20 @@ def run(browser, url, directory, port):
     button("Layout zurücksetzen").click()
     button("CORE-SW-01 öffnen").click()
     expect(page.get_by_text("DEMO-0001")).to_be_visible()
+    button("Wartung planen").click()
+    button("Speichern").click()
+    expect(button("Wartung bearbeiten")).to_be_visible()
+    button("Wartung bearbeiten").click()
+    button("Beenden").click()
+    expect(button("Wartung planen")).to_be_visible()
+    button("Verfügbarkeit").click()
+    button("30 Tage").click()
+    expect(page.locator(".heatmap").first.locator("span")).to_have_count(30)
+    with page.expect_download() as downloaded:
+        button("Bericht als CSV").click()
+    report = directory / "report.csv"
+    downloaded.value.save_as(report)
+    assert len(report.read_text().splitlines()) == 10
     button("Einstellungen").click()
     page.get_by_role("checkbox",name="Topologie").uncheck()
     button("Übersicht").click()

@@ -1,6 +1,8 @@
-import type { Snapshot,Mode,Audit,Series,Enrollment } from './types'
+import type { Snapshot,Mode,Audit,Series,Enrollment,Report,Maintenance } from './types'
 
 interface Bridge{
+ Report:(mode:Mode,hours:number)=>Promise<Report>
+ SetWindow:(mode:Mode,window:Maintenance)=>Promise<void>
  AddTarget:(input:Enrollment)=>Promise<string>
  RemoveTarget:(id:string)=>Promise<void>
  State:(mode:Mode)=>Promise<Snapshot>
@@ -28,6 +30,8 @@ async function request<T>(route:string,parameters:Record<string,unknown>,post=fa
  return response.json()
 }
 export const api={
+ report:(mode:Mode,hours:number)=>bridge()?.Report(mode,hours)??request<Report>('report',{mode,hours}),
+ window:(mode:Mode,window:Maintenance)=>bridge()?.SetWindow(mode,window)??request<void>('maintenance',{mode,window},true),
  addTarget:(input:Enrollment)=>bridge()?.AddTarget(input)??request<string>('targets',{...input},true),
  removeTarget:(id:string)=>bridge()?.RemoveTarget(id)??request<void>('remove',{id},true),
  state:(mode:Mode)=>bridge()?.State(mode)??request<Snapshot>('state',{mode}),
@@ -39,11 +43,14 @@ export const api={
  async export(mode:Mode,port:string,start:number,end:number){
   const series=await api.history(mode,port,start,end,10000)
   const data=['source,port,timestamp_utc,rx_bit_s,tx_bit_s',...series.points.map(p=>[mode,'"'+port.replaceAll('"','""')+'"',new Date(p.time*1000).toISOString(),p.valid?Math.round(p.rx):'',p.valid?Math.round(p.tx):''].join(','))].join('\r\n')+'\r\n'
+  return api.save(data,'Traffic-'+mode+'-'+new Date(end*1000).toISOString().slice(0,10))
+ },
+ async save(data:string,filename:string){
   const native=bridge()
   if(native)return native.SaveCSV(data)
   const a=document.createElement('a')
   a.href=URL.createObjectURL(new Blob([data],{type:'text/csv;charset=utf-8'}))
-  a.download='SteadyNet-'+mode+'-'+new Date(end*1000).toISOString().slice(0,10)+'.csv'
+  a.download='SteadyNet-'+filename+'.csv'
   a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
   return true
  }

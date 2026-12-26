@@ -13,6 +13,7 @@
  import PortRanking from './PortRanking.svelte'
  import Preferences from './Preferences.svelte'
  import Enroll from './Enroll.svelte'
+ import Availability from './Availability.svelte'
  import Icon from './Icon.svelte'
 
  const nav:{id:Page;name:string;title:string;icon:typeof Bell}[]=[
@@ -21,6 +22,7 @@
   {id:'map',name:'Topologie',title:'Topologie',icon:Workflow},
   {id:'traffic',name:'Traffic',title:'Traffic-Analyse',icon:ChartSpline},
   {id:'alarms',name:'Alarme',title:'Alarme',icon:Bell},
+  {id:'health',name:'Verfügbarkeit',title:'Verfügbarkeit',icon:Activity},
   {id:'audit',name:'Protokoll',title:'Änderungsprotokoll',icon:ScrollText},
   {id:'settings',name:'Einstellungen',title:'Einstellungen',icon:Settings}
  ]
@@ -28,7 +30,7 @@
  function loadWidgets(){
   try{return {...defaults,...JSON.parse(localStorage.getItem('sn.widgets')||'{}')}}catch{return defaults}
  }
- const auditNames:Record<string,string>={ack:'Alarm bestätigt',threshold:'Grenzwert geändert',add:'Ziel hinzugefügt',remove:'Ziel entfernt'}
+ const auditNames:Record<string,string>={ack:'Alarm bestätigt',maintenance:'Wartungsfenster',threshold:'Grenzwert geändert',add:'Ziel hinzugefügt',remove:'Ziel entfernt'}
  let widgets=$state<Record<string,boolean>>(loadWidgets())
  let dark=$state(localStorage.getItem('sn.theme')!=='light')
  const initialMode:Mode=localStorage.getItem('sn.mode')==='live'?'live':'demo'
@@ -189,7 +191,7 @@
       {#if mode==='demo'&&!detail}
        <div class="mode-note row">Du siehst simulierte Geräte. <button class="textbtn" onclick={()=>setMode('live')}>Zum Live-Netz wechseln</button></div>
       {/if}
-      <Inventory {snapshot} {detail} {openDevice} {showPort} {edit} back={()=>go('devices')}/>
+      <Inventory finished={msg=>{notify(msg);void refresh()}} {snapshot} {detail} {openDevice} {showPort} {edit} back={()=>go('devices')}/>
      {:else if page==='traffic'}
       <Traffic {snapshot} {rows} bind:portId full expand={()=>go('traffic')} {edit} {notify}/>
       <PortTable {rows} id={portId} {showPort} {edit}/>
@@ -197,6 +199,8 @@
       <NetworkMap {snapshot} {openDevice} full expand={()=>{}}/>
      {:else if page==='alarms'}
       <Incidents {snapshot} {openAlarm} {ack} full expand={()=>{}}/>
+     {:else if page==='health'}
+      <Availability {snapshot} {openDevice} {notify}/>
      {:else if page==='audit'}
       <section class="panel tablewrap">
        <div class="panelhead"><h2>Letzte Änderungen</h2><span class="muted">{mode==='demo'?'Demo-Netz':'Live-Netz'}</span></div>
@@ -204,8 +208,8 @@
        {#each audit as entry}
         {const target=$derived(rows.find(r=>r.port.id===entry.subject))}
         <tr><td>{stamp(entry.time)}</td><td>{auditNames[entry.action]??entry.action}</td>
-        <td>{entry.action==='ack'?'Alarm #'+entry.value:target?target.device.name+' / '+target.port.name:entry.subject}</td>
-        <td>{entry.action==='threshold'?entry.value+' %':'–'}</td></tr>
+        <td>{entry.action==='ack'?'Alarm #'+entry.value:target?target.device.name+' / '+target.port.name:snapshot.devices.find(d=>d.id===entry.subject)?.name??entry.subject}</td>
+        <td>{entry.action==='threshold'?entry.value+' %':entry.action==='maintenance'?(entry.value?'Bis '+stamp(entry.value):'Beendet'):'–'}</td></tr>
        {/each}
        </tbody></table>
        {#if !audit.length}<div class="empty"><ScrollText size={22}/>Noch keine Änderungen</div>{/if}

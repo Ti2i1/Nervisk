@@ -25,6 +25,12 @@ type Bridge struct {
 	registry *monitor.Registry
 }
 
+func (b *Bridge) Report(mode string, hours int) (core.Report, error) {
+	return b.engine.Report(b.ctx, mode, hours)
+}
+func (b *Bridge) SetWindow(mode string, window core.Maintenance) error {
+	return b.engine.SetWindow(mode, window)
+}
 func (b *Bridge) AddTarget(in core.Enrollment) (string, error) { return b.registry.Add(in) }
 func (b *Bridge) RemoveTarget(id string) error                 { return b.registry.Remove(id) }
 func (b *Bridge) State(mode string) (core.State, error)        { return b.engine.State(mode) }

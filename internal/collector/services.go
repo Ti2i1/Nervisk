@@ -121,6 +121,8 @@ func checkService(ctx context.Context, t core.Target) core.Device {
 			return d
 		}
 		s := p.Statistics()
+		d.Sent = s.PacketsSent
+		d.Received = s.PacketsRecv
 		d.Details = append(d.Details, core.Detail{Label: "Paketverlust", Value: fmt.Sprintf("%.1f %%", s.PacketLoss)}, core.Detail{Label: "RTT-Streuung", Value: fmt.Sprintf("%.2f ms", *milliseconds(s.StdDevRtt))})
 		if s.PacketsRecv == 0 {
 			return d

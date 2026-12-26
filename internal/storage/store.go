@@ -51,10 +51,10 @@ func migrate(db *sql.DB) error {
 	if err := db.QueryRow("PRAGMA user_version").Scan(&version); err != nil {
 		return err
 	}
-	if version > 2 {
+	if version > 3 {
 		return fmt.Errorf("unsupported schema version %d", version)
 	}
-	if version == 2 {
+	if version == 3 {
 		return nil
 	}
 	_, err := db.Exec(`BEGIN IMMEDIATE;
@@ -79,7 +79,11 @@ func migrate(db *sql.DB) error {
    subject TEXT NOT NULL, value INTEGER NOT NULL
  );
  CREATE TABLE IF NOT EXISTS targets (id TEXT PRIMARY KEY, config BLOB NOT NULL);
- PRAGMA user_version=2; COMMIT;`)
+ CREATE TABLE IF NOT EXISTS maintenance (mode TEXT NOT NULL,device TEXT NOT NULL,start INTEGER NOT NULL,finish INTEGER NOT NULL,PRIMARY KEY(mode,device)) WITHOUT ROWID;
+ CREATE TABLE IF NOT EXISTS health (device TEXT NOT NULL,hour INTEGER NOT NULL, up INTEGER NOT NULL,down INTEGER NOT NULL,
+ unknown INTEGER NOT NULL,maintenance INTEGER NOT NULL,timed INTEGER NOT NULL,ms REAL NOT NULL,sent INTEGER NOT NULL,received INTEGER NOT NULL,PRIMARY KEY(device,hour)) WITHOUT ROWID;
+ CREATE INDEX IF NOT EXISTS health_hour ON health(hour);
+ PRAGMA user_version=3; COMMIT;`)
 	return err
 }
 func (s *Store) Close() error { return s.db.Close() }
@@ -131,6 +135,11 @@ func (s *Store) Write(mode string, devices []core.Device, changes []core.Decisio
 		}
 		defer stmt.Close()
 		for _, d := range devices {
+			if d.ID != "" {
+				if err = rollup(tx, d, now); err != nil {
+					return err
+				}
+			}
 			for _, p := range d.Ports {
 				var rx, tt any
 				if p.Valid {
@@ -169,6 +178,12 @@ func (s *Store) Prune(before, alarmBefore int64) error {
 		if n < 5000 {
 			break
 		}
+	}
+	if _, err := s.db.Exec("DELETE FROM health WHERE hour<?", alarmBefore); err != nil {
+		return err
+	}
+	if _, err := s.db.Exec("DELETE FROM maintenance WHERE finish<?", alarmBefore); err != nil {
+		return err
 	}
 	_, err := s.db.Exec("DELETE FROM alarms WHERE closed>0 AND closed<?", alarmBefore)
 	return err

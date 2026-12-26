@@ -14,22 +14,25 @@ const (
 )
 
 type Device struct {
-	ID       string   `json:"id"`
-	Name     string   `json:"name"`
-	Site     string   `json:"site"`
-	Kind     string   `json:"kind"`
-	Address  string   `json:"address"`
-	Vendor   string   `json:"vendor"`
-	Model    string   `json:"model"`
-	Status   string   `json:"status"` // up, warning, down, unknown
-	Source   string   `json:"source"`
-	Interval int      `json:"interval"`
-	LastSeen int64    `json:"lastSeen"`
-	Uptime   uint64   `json:"uptime"`
-	Latency  *float64 `json:"latency"`
-	Details  []Detail `json:"details"`
-	Ports    []Port   `json:"ports"`
-	Message  string   `json:"message,omitempty"`
+	Sent        int      `json:"-"`
+	Received    int      `json:"-"`
+	Maintenance bool     `json:"maintenance"`
+	ID          string   `json:"id"`
+	Name        string   `json:"name"`
+	Site        string   `json:"site"`
+	Kind        string   `json:"kind"`
+	Address     string   `json:"address"`
+	Vendor      string   `json:"vendor"`
+	Model       string   `json:"model"`
+	Status      string   `json:"status"` // up, warning, down, unknown
+	Source      string   `json:"source"`
+	Interval    int      `json:"interval"`
+	LastSeen    int64    `json:"lastSeen"`
+	Uptime      uint64   `json:"uptime"`
+	Latency     *float64 `json:"latency"`
+	Details     []Detail `json:"details"`
+	Ports       []Port   `json:"ports"`
+	Message     string   `json:"message,omitempty"`
 }
 type Detail struct {
 	Label string `json:"label"`
@@ -130,12 +133,13 @@ type Alarm struct {
 	Closed   int64  `json:"closed"`
 }
 type State struct {
-	Mode     string   `json:"mode"`
-	Time     int64    `json:"time"`
-	Interval int      `json:"interval"`
-	Devices  []Device `json:"devices"`
-	Links    []Link   `json:"links"`
-	Alarms   []Alarm  `json:"alarms"`
+	Windows  []Maintenance `json:"windows"`
+	Mode     string        `json:"mode"`
+	Time     int64         `json:"time"`
+	Interval int           `json:"interval"`
+	Devices  []Device      `json:"devices"`
+	Links    []Link        `json:"links"`
+	Alarms   []Alarm       `json:"alarms"`
 }
 type Reading struct {
 	Device   Device

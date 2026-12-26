@@ -55,6 +55,10 @@ func New(store *storage.Store) (*Engine, error) {
 				n.active[key{a.Device, a.Port, a.Rule}] = true
 			}
 		}
+		n.state.Windows, err = store.Windows(mode, time.Now().Unix())
+		if err != nil {
+			return nil, err
+		}
 		e.networks[mode] = n
 	}
 	return e, nil
@@ -158,7 +162,11 @@ func (e *Engine) publish(n *network, devices []core.Device, ts int64, record boo
 				p.Threshold = v
 			}
 		}
+		d.Maintenance = n.inMaintenance(d.ID, ts)
 		for _, c := range core.Evaluate(*d) {
+			if d.Maintenance && c.Breach {
+				continue
+			}
 			k := key{d.ID, c.Port, c.Rule}
 			if c.Breach && !n.active[k] || c.Clear && n.active[k] {
 				changes = append(changes, c)

@@ -1,12 +1,12 @@
 export type Mode='live'|'demo'
-export type Page='overview'|'devices'|'traffic'|'map'|'alarms'|'audit'|'settings'
+export type Page='health'|'overview'|'devices'|'traffic'|'map'|'alarms'|'audit'|'settings'
 export type Status='up'|'warning'|'down'|'unknown'|'disabled'
 export interface Point{ time:number;rx:number;tx:number;valid:boolean }
 export interface Port extends Point{
  id:string;name:string;alias:string;speed:number;mtu:number;mac:string;duplex:string;
  status:Status;errors:number;discards:number;threshold:number
 }
-export interface Device{
+export interface Device{maintenance:boolean;
  id:string;name:string;site:string;kind:string;address:string;vendor:string;model:string;
  status:Status;source:string;interval:number;lastSeen:number;uptime:number;latency:number|null;
  details:{label:string;value:string}[];ports:Port[];message?:string
@@ -16,7 +16,7 @@ export interface Alarm{
  id:number;device:string;port:string;rule:string;severity:'critical'|'warning';message:string;
  opened:number;acked:number;closed:number
 }
-export interface Snapshot{mode:Mode;time:number;interval:number;devices:Device[];links:Link[];alarms:Alarm[]}
+export interface Snapshot{windows:Maintenance[];mode:Mode;time:number;interval:number;devices:Device[];links:Link[];alarms:Alarm[]}
 export interface Series{start:number;end:number;step:number;points:Point[]}
 export interface Audit{time:number;action:string;subject:string;value:number}
 export type PortRow={device:Device;port:Port}
@@ -24,3 +24,6 @@ export interface Enrollment{
  target:{name:string;site:string;host:string;protocol:string;port:number;interval:number;parent:string;path?:string;user?:string;version?:string}
  secret:{community?:string;auth?:string;privacy?:string}
 }
+export interface Maintenance {device:string;start:number;end:number}
+export interface Health {up:number;down:number;unknown:number;maintenance:number;timed:number;milliseconds:number;sent:number;received:number}
+export interface Report {start:number;end:number;step:number;devices:Record<string,Health[]>}

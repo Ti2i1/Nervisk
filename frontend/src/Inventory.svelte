@@ -2,8 +2,9 @@
  import {Search,ChevronRight,ChartSpline,SlidersHorizontal,ArrowDownLeft,ArrowUpRight,ArrowUpDown,ArrowLeft} from '@lucide/svelte'
  import type {Device,Snapshot,Port} from './types'
  import {kind,status,rate,num,stamp,uptime,usage,percentage} from './format'
+ import Maintenance from './Maintenance.svelte'
  import Icon from './Icon.svelte'
- let {snapshot,openDevice,showPort,edit,detail,back}:{snapshot:Snapshot;openDevice:(d:Device)=>void;showPort:(p:Port)=>void;edit:(p:Port)=>void;detail?:Device;back:()=>void}=$props()
+ let {finished,snapshot,openDevice,showPort,edit,detail,back }:{finished:(msg:string)=>void;snapshot:Snapshot;openDevice:(d:Device)=>void;showPort:(p:Port)=>void;edit:(p:Port)=>void;detail?:Device;back:()=>void}=$props()
  let filter=$state(''),site=$state(''),filterState=$state(''),sort=$state<'name'|'site'|'status'|'usage'>('name'),desc=$state(false)
  const sites=$derived([...new Set(snapshot.devices.map(d=>d.site))])
  const loading=(d:Device)=>Math.max(-1,...d.ports.map(p=>usage(p)??-1))
@@ -16,7 +17,7 @@
 {#if detail}
  <div class="detail-title row">
  <button class="btn" onclick={back}><ArrowLeft size={15}/>Geräteliste</button>
- <span class="muted">{detail.site}</span><ChevronRight size={14}/><b>{detail.name}</b>
+ <Maintenance {snapshot} device={detail} {finished}/><span class="muted">{detail.site}</span><ChevronRight size={14}/><b>{detail.name}</b>
  </div>
  <section class="panel device">
   <div class="summary row">
@@ -76,7 +77,7 @@
    <tbody>
     {#each devices as d (d.id)}
      <tr>
-      <td><button class="devicebtn row" onclick={()=>openDevice(d)}><span class="tile"><Icon kind={d.kind}/></span><span>{d.name}<small class="subline">{kind[d.kind]??d.kind}</small></span></button></td>
+      <td><button class="devicebtn row" onclick={()=>openDevice(d)}><span class="tile"><Icon kind={d.kind}/></span><span>{d.name}{#if d.maintenance} · Wartung{/if}<small class="subline">{kind[d.kind]??d.kind}</small></span></button></td>
       <td><span class={['badge',d.status]}><i class="dot"></i>{status[d.status]}</span></td>
       <td class="mono">{d.address||'–'}</td>
       <td>{d.vendor||d.source}<small class="subline" title={d.model}>{d.model}</small></td>

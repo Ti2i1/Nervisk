@@ -83,6 +83,21 @@ func New(e *monitor.Engine, registry *monitor.Registry, assets fs.FS, host, toke
 			answer(w, true, e.SetLimit(in.Mode, in.Port, in.Value))
 		}
 	})
+	mux.HandleFunc("GET /api/v1/report", func(w http.ResponseWriter, r *http.Request) {
+		q := r.URL.Query()
+		hours, _ := strconv.Atoi(q.Get("hours"))
+		report, err := e.Report(r.Context(), q.Get("mode"), hours)
+		answer(w, report, err)
+	})
+	mux.HandleFunc("POST /api/v1/maintenance", func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			Mode   string
+			Window core.Maintenance
+		}
+		if decode(w, r, &in) {
+			answer(w, true, e.SetWindow(in.Mode, in.Window))
+		}
+	})
 	mux.HandleFunc("POST /api/v1/targets", func(w http.ResponseWriter, r *http.Request) {
 		var in core.Enrollment
 		if decode(w, r, &in) {
