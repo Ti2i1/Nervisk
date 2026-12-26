@@ -27,6 +27,7 @@ func run() error {
 	port := flag.Int("port", 9731, "HTTP port on 127.0.0.1 (0 = automatic)")
 	data := flag.String("data", "", "data directory")
 	importFile := flag.String("import", "", "enroll one target from JSON and exit")
+	receivers := application.ReceiverFlags(flag.CommandLine)
 	flag.Parse()
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -40,6 +41,9 @@ func run() error {
 			return err
 		}
 		return nil
+	}
+	if err := app.StartReceivers(receivers); err != nil {
+		return err
 	}
 	listener, err := net.Listen("tcp4", fmt.Sprintf("127.0.0.1:%d", *port))
 	if err != nil {

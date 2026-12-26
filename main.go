@@ -9,6 +9,7 @@ import (
 	"github.com/Ti2i1/SteadyNet/frontend"
 	"github.com/Ti2i1/SteadyNet/internal/application"
 	"github.com/Ti2i1/SteadyNet/internal/core"
+	"github.com/Ti2i1/SteadyNet/internal/flows"
 	"github.com/Ti2i1/SteadyNet/internal/monitor"
 	"github.com/Ti2i1/SteadyNet/internal/storage"
 	"github.com/wailsapp/wails/v2"
@@ -30,6 +31,9 @@ type Bridge struct {
 	registry *monitor.Registry
 }
 
+func (b *Bridge) Flows(mode string, minutes int, exporter string) (flows.Report, error) {
+	return b.engine.Flows(mode, minutes, exporter)
+}
 func (b *Bridge) Report(mode string, hours int) (core.Report, error) {
 	return b.engine.Report(b.ctx, mode, hours)
 }
@@ -57,6 +61,7 @@ func (b *Bridge) SaveCSV(content string) (bool, error) {
 func main() {
 	data := flag.String("data", "", "data directory")
 	importFile := flag.String("import", "", "enroll one target from JSON and exit")
+	receivers := application.ReceiverFlags(flag.CommandLine)
 	flag.Parse()
 	app, err := application.Open(context.Background(), *data)
 	if err != nil {
@@ -67,6 +72,10 @@ func main() {
 		if err := app.Import(*importFile); err != nil {
 			log.Fatal(err)
 		}
+		return
+	}
+	if err := app.StartReceivers(receivers); err != nil {
+		log.Print(err)
 		return
 	}
 	b := &Bridge{engine: app.Engine, registry: app.Registry}

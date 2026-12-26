@@ -14,6 +14,7 @@ import (
 )
 
 type App struct {
+	ctx      context.Context
 	Engine   *monitor.Engine
 	Registry *monitor.Registry
 	store    *storage.Store
@@ -42,7 +43,7 @@ func Open(parent context.Context, dir string) (*App, error) {
 		return nil, err
 	}
 	ctx, cancel := context.WithCancel(parent)
-	a := &App{Engine: engine, store: store, cancel: cancel}
+	a := &App{ctx: ctx, Engine: engine, store: store, cancel: cancel}
 	a.Registry, err = monitor.StartRegistry(ctx, engine)
 	if err != nil {
 		cancel()

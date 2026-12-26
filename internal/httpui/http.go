@@ -83,6 +83,12 @@ func New(e *monitor.Engine, registry *monitor.Registry, assets fs.FS, host, toke
 			answer(w, true, e.SetLimit(in.Mode, in.Port, in.Value))
 		}
 	})
+	mux.HandleFunc("GET /api/v1/flows", func(w http.ResponseWriter, r *http.Request) {
+		q := r.URL.Query()
+		minutes, _ := strconv.Atoi(q.Get("minutes"))
+		v, err := e.Flows(q.Get("mode"), minutes, q.Get("exporter"))
+		answer(w, v, err)
+	})
 	mux.HandleFunc("GET /api/v1/report", func(w http.ResponseWriter, r *http.Request) {
 		q := r.URL.Query()
 		hours, _ := strconv.Atoi(q.Get("hours"))
