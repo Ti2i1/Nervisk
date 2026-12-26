@@ -51,10 +51,10 @@ func migrate(db *sql.DB) error {
 	if err := db.QueryRow("PRAGMA user_version").Scan(&version); err != nil {
 		return err
 	}
-	if version > 3 {
+	if version > 4 {
 		return fmt.Errorf("unsupported schema version %d", version)
 	}
-	if version == 3 {
+	if version == 4 {
 		return nil
 	}
 	_, err := db.Exec(`BEGIN IMMEDIATE;
@@ -83,7 +83,15 @@ func migrate(db *sql.DB) error {
  CREATE TABLE IF NOT EXISTS health (device TEXT NOT NULL,hour INTEGER NOT NULL, up INTEGER NOT NULL,down INTEGER NOT NULL,
  unknown INTEGER NOT NULL,maintenance INTEGER NOT NULL,timed INTEGER NOT NULL,ms REAL NOT NULL,sent INTEGER NOT NULL,received INTEGER NOT NULL,PRIMARY KEY(device,hour)) WITHOUT ROWID;
  CREATE INDEX IF NOT EXISTS health_hour ON health(hour);
- PRAGMA user_version=3; COMMIT;`)
+ CREATE TABLE IF NOT EXISTS events (
+ id INTEGER PRIMARY KEY,ts INTEGER NOT NULL, minute INTEGER NOT NULL,
+ source TEXT NOT NULL,kind TEXT NOT NULL CHECK(kind IN ('syslog','trap')),
+ severity INTEGER NOT NULL CHECK(severity BETWEEN 0 AND 7),
+ topic TEXT NOT NULL,message TEXT NOT NULL,repeats INTEGER NOT NULL,
+ UNIQUE(minute,source,kind,severity,topic,message)
+ );
+ CREATE INDEX IF NOT EXISTS events_time ON events(ts,id);
+ PRAGMA user_version=4; COMMIT;`)
 	return err
 }
 func (s *Store) Close() error { return s.db.Close() }
@@ -178,6 +186,9 @@ func (s *Store) Prune(before, alarmBefore int64) error {
 		if n < 5000 {
 			break
 		}
+	}
+	if _, err := s.db.Exec("DELETE FROM events WHERE ts<?", before); err != nil {
+		return err
 	}
 	if _, err := s.db.Exec("DELETE FROM health WHERE hour<?", alarmBefore); err != nil {
 		return err
