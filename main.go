@@ -4,6 +4,7 @@ package main
 
 import (
 	"context"
+	_ "embed"
 	"flag"
 	"github.com/Ti2i1/SteadyNet/frontend"
 	"github.com/Ti2i1/SteadyNet/internal/application"
@@ -13,10 +14,14 @@ import (
 	"github.com/wailsapp/wails/v2"
 	"github.com/wailsapp/wails/v2/pkg/options"
 	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
+	"github.com/wailsapp/wails/v2/pkg/options/linux"
 	wr "github.com/wailsapp/wails/v2/pkg/runtime"
 	"log"
 	"os"
 )
+
+//go:embed packaging/icon.png
+var icon []byte
 
 // Bridge exposes only the intended operations to the bundled webview.
 type Bridge struct {
@@ -68,6 +73,7 @@ func main() {
 	err = wails.Run(&options.App{
 		Title: "SteadyNet", Width: 1480, Height: 940, MinWidth: 960, MinHeight: 660,
 		BackgroundColour: options.NewRGB(12, 17, 27),
+		Linux:            &linux.Options{Icon: icon, ProgramName: "SteadyNet", WebviewGpuPolicy: linux.WebviewGpuPolicyNever},
 		AssetServer:      &assetserver.Options{Assets: frontend.Assets()},
 		Bind:             []any{b}, OnStartup: func(ctx context.Context) { b.ctx = ctx },
 	})
