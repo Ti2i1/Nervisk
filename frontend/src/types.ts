@@ -1,0 +1,22 @@
+export type Mode='live'|'demo'
+export type Page='overview'|'devices'|'traffic'|'map'|'alarms'|'audit'|'settings'
+export type Status='up'|'warning'|'down'|'unknown'|'disabled'
+export interface Point{ time:number;rx:number;tx:number;valid:boolean }
+export interface Port extends Point{
+ id:string;name:string;alias:string;speed:number;mtu:number;mac:string;duplex:string;
+ status:Status;errors:number;discards:number;threshold:number
+}
+export interface Device{
+ id:string;name:string;site:string;kind:string;address:string;vendor:string;model:string;
+ status:Status;source:string;lastSeen:number;uptime:number;latency:number|null;
+ details:{label:string;value:string}[];ports:Port[];message?:string
+}
+export interface Link{from:string;to:string;port:string;source:string}
+export interface Alarm{
+ id:number;device:string;port:string;rule:string;severity:'critical'|'warning';message:string;
+ opened:number;acked:number;closed:number
+}
+export interface Snapshot{mode:Mode;time:number;interval:number;devices:Device[];links:Link[];alarms:Alarm[]}
+export interface Series{start:number;end:number;step:number;points:Point[]}
+export interface Audit{time:number;action:string;subject:string;value:number}
+export type PortRow={device:Device;port:Port}

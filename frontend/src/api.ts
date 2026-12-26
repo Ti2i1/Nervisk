@@ -1,0 +1,46 @@
+import type { Snapshot,Mode,Audit,Series } from './types'
+
+interface Bridge{
+ State:(mode:Mode)=>Promise<Snapshot>
+ History:(mode:Mode,port:string,start:number,end:number,buckets:number)=>Promise<Series>
+ Audit:(mode:Mode)=>Promise<Audit[]>
+ Ack:(mode:Mode,id:number)=>Promise<void>
+ SetLimit:(mode:Mode,port:string,value:number)=>Promise<void>
+ SaveCSV:(content:string)=>Promise<boolean>
+}
+declare global { interface Window {go?:{main?:{Bridge:Bridge}}} }
+const bridge=()=>window.go?.main?.Bridge
+const fragment=new URLSearchParams(location.hash.slice(1))
+if(fragment.has('token')){
+ sessionStorage.setItem('sn.key',fragment.get('token')!)
+ history.replaceState(null,'',location.pathname)
+}
+async function request<T>(route:string,parameters:Record<string,string|number>,post=false):Promise<T>{
+ const headers:Record<string,string>={Authorization:'Bearer '+(sessionStorage.getItem('sn.key')??'')}
+ const init:RequestInit={headers,method:post?'POST':'GET',signal:AbortSignal.timeout(15000)}
+ if(post){init.body=JSON.stringify(parameters);headers['Content-Type']='application/json'}
+ else route+='?'+new URLSearchParams(Object.entries(parameters).map(([k,v])=>[k,String(v)]))
+ const response=await fetch('/api/v1/'+route,init)
+ if(response.status===401)throw new Error('Öffne den vollständigen Link aus dem SteadyNet-Terminal.')
+ if(!response.ok)throw new Error((await response.json().catch(()=>({}))).error||'Der lokale Dienst antwortet nicht.')
+ return response.json()
+}
+export const api={
+ state:(mode:Mode)=>bridge()?.State(mode)??request<Snapshot>('state',{mode}),
+ audit:(mode:Mode)=>bridge()?.Audit(mode)??request<Audit[]>('audit',{mode}),
+ history:(mode:Mode,port:string,start:number,end:number,buckets=420)=>bridge()?.History(mode,port,start,end,buckets)??request<Series>('history',{mode,port,start,end,buckets}),
+ ack:(mode:Mode,id:number)=>bridge()?.Ack(mode,id)??request<void>('ack',{mode,id},true),
+ limit:(mode:Mode,port:string,value:number)=>bridge()?.SetLimit(mode,port,value)??request<void>('threshold',{mode,port,value},true),
+ native:()=>!!bridge(),
+ async export(mode:Mode,port:string,start:number,end:number){
+  const series=await api.history(mode,port,start,end,10000)
+  const data=['source,port,timestamp_utc,rx_bit_s,tx_bit_s',...series.points.map(p=>[mode,'"'+port.replaceAll('"','""')+'"',new Date(p.time*1000).toISOString(),p.valid?Math.round(p.rx):'',p.valid?Math.round(p.tx):''].join(','))].join('\r\n')+'\r\n'
+  const native=bridge()
+  if(native)return native.SaveCSV(data)
+  const a=document.createElement('a')
+  a.href=URL.createObjectURL(new Blob([data],{type:'text/csv;charset=utf-8'}))
+  a.download='SteadyNet-'+mode+'-'+new Date(end*1000).toISOString().slice(0,10)+'.csv'
+  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+  return true
+ }
+}

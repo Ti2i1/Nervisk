@@ -12,11 +12,11 @@ Diese Datei und die Git-Historie sind die Übergabe zwischen Arbeitssitzungen. V
 ## Arbeitsliste
 
 - [x] Lokales Git-Projekt, Go- und Frontend-Abhängigkeiten
-- [ ] Zeitreihen, Zählerdifferenzen, Alarme und lokaler Kollektor
-- [ ] Simuliertes Netz mit Portdaten, Topologie und Geräteprofilen
-- [ ] Desktop, optionaler lokaler Dienst und Bedienoberfläche
+- [x] Zeitreihen, Zählerdifferenzen, Alarme und lokaler Kollektor
+- [x] Simuliertes Netz mit Portdaten, Topologie und Geräteprofilen
+- [x] Desktop, optionaler lokaler Dienst und Bedienoberfläche
 - [ ] SNMP und Dienstprüfungen für konfigurierte Ziele
 - [ ] Tests, Ressourcenmessungen, Pakete, Dokumentation
 - [ ] GitHub-Remote prüfen, Quellcode veröffentlichen, wenn verfügbar
 
-Nächster Schritt ist der Messpfad vom Schnittstellenzähler bis zur SQLite-Historie.
+Der native Linux-Start und die lokale Browser-Oberfläche wurden überprüft. Nächster Schritt sind die gezielte Überwachung konfigurierter Geräte und automatisierte Bedienungstests.
