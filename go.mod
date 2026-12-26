@@ -4,6 +4,7 @@ go 1.26.0
 
 require (
 	github.com/gosnmp/gosnmp v1.47.0
+	github.com/netsampler/goflow2/v2 v2.2.7
 	github.com/prometheus-community/pro-bing v0.9.1
 	github.com/shirou/gopsutil/v4 v4.26.11
 	github.com/wailsapp/wails/v2 v2.17.4
