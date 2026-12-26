@@ -12,6 +12,7 @@ import (
 
 	"github.com/Ti2i1/SteadyNet/internal/collector"
 	"github.com/Ti2i1/SteadyNet/internal/core"
+	"github.com/Ti2i1/SteadyNet/internal/events"
 	"github.com/Ti2i1/SteadyNet/internal/flows"
 	"github.com/Ti2i1/SteadyNet/internal/storage"
 )
@@ -31,6 +32,7 @@ type network struct {
 	last   map[string]core.Counter
 }
 type Engine struct {
+	Syslog, Traps events.Receiver
 	FlowCollector flows.Collector
 	mu            sync.RWMutex
 	store         *storage.Store

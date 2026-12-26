@@ -26,7 +26,7 @@ def eventually(fetch, ready):
 
 def run(directory):
     args = [str(BINARY), "-port", "0", "-data", directory, "-flows", "127.0.0.1:0",
-            "-exporters", "127.0.0.1"]
+            "-exporters", "127.0.0.1", "-syslog", "127.0.0.1:0", "-event-sources", "127.0.0.1"]
     proc = subprocess.Popen(args, stdout=subprocess.PIPE, text=True)
     try:
         base, token = proc.stdout.readline().strip().split()[-1].split("/#token=")
@@ -56,6 +56,18 @@ def run(directory):
         demo = get("flows?mode=demo&minutes=5")
         assert "127.0.0.1" not in demo["exporters"]
         assert demo["total"]["records"] == 120
+
+        def journal():
+            return get("events?mode=live&kind=syslog&severity=5")
+
+        before = eventually(journal, lambda r: r["syslog"]["active"])
+        host, port = before["syslog"]["address"].rsplit(":", 1)
+        assert host == "127.0.0.1"
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sender:
+            sender.sendto(b"<36>1 - test-router syslogd - WARN - Fan alert", (host, int(port)))
+        event = eventually(journal, lambda r: len(r["items"]) == 1)["items"][0]
+        assert event["source"] == "127.0.0.1"
+        assert event["message"] == "Fan alert" and event["severity"] == 4
     finally:
         proc.terminate()
         proc.wait(timeout=10)

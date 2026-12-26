@@ -31,6 +31,9 @@ type Bridge struct {
 	registry *monitor.Registry
 }
 
+func (b *Bridge) Journal(mode, kind string, severity int, search string) (core.Journal, error) {
+	return b.engine.Journal(b.ctx, mode, kind, severity, search)
+}
 func (b *Bridge) Flows(mode string, minutes int, exporter string) (flows.Report, error) {
 	return b.engine.Flows(mode, minutes, exporter)
 }
