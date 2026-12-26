@@ -23,6 +23,7 @@ type Device struct {
 	Model    string   `json:"model"`
 	Status   string   `json:"status"` // up, warning, down, unknown
 	Source   string   `json:"source"`
+	Interval int      `json:"interval"`
 	LastSeen int64    `json:"lastSeen"`
 	Uptime   uint64   `json:"uptime"`
 	Latency  *float64 `json:"latency"`

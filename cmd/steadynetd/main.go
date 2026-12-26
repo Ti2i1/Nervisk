@@ -30,11 +30,6 @@ func run() error {
 	flag.Parse()
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	listener, err := net.Listen("tcp4", fmt.Sprintf("127.0.0.1:%d", *port))
-	if err != nil {
-		return err
-	}
-	defer listener.Close()
 	app, err := application.Open(ctx, *data)
 	if err != nil {
 		return err
@@ -46,6 +41,11 @@ func run() error {
 		}
 		return nil
 	}
+	listener, err := net.Listen("tcp4", fmt.Sprintf("127.0.0.1:%d", *port))
+	if err != nil {
+		return err
+	}
+	defer listener.Close()
 	token := rand.Text()
 	host := listener.Addr().String()
 	srv := &http.Server{Handler: httpui.New(app.Engine, app.Registry, frontend.Assets(), host, token), ReadHeaderTimeout: 4 * time.Second, ReadTimeout: 8 * time.Second, WriteTimeout: 20 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 16384}

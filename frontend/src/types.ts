@@ -8,7 +8,7 @@ export interface Port extends Point{
 }
 export interface Device{
  id:string;name:string;site:string;kind:string;address:string;vendor:string;model:string;
- status:Status;source:string;lastSeen:number;uptime:number;latency:number|null;
+ status:Status;source:string;interval:number;lastSeen:number;uptime:number;latency:number|null;
  details:{label:string;value:string}[];ports:Port[];message?:string
 }
 export interface Link{from:string;to:string;port:string;source:string}
@@ -20,3 +20,7 @@ export interface Snapshot{mode:Mode;time:number;interval:number;devices:Device[]
 export interface Series{start:number;end:number;step:number;points:Point[]}
 export interface Audit{time:number;action:string;subject:string;value:number}
 export type PortRow={device:Device;port:Port}
+export interface Enrollment{
+ target:{name:string;site:string;host:string;protocol:string;port:number;interval:number;parent:string;path?:string;user?:string;version?:string}
+ secret:{community?:string;auth?:string;privacy?:string}
+}

@@ -186,3 +186,4 @@ dialog input[type=number]{width:90px}
  .toolbar .muted{width:100%}
  .toolbar .field{flex:1 0 100%}
 }
+.mode-note{margin:-6px 0 18px;font-size:12px;color:var(--muted);flex-wrap:wrap}

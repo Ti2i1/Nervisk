@@ -1,6 +1,8 @@
-import type { Snapshot,Mode,Audit,Series } from './types'
+import type { Snapshot,Mode,Audit,Series,Enrollment } from './types'
 
 interface Bridge{
+ AddTarget:(input:Enrollment)=>Promise<string>
+ RemoveTarget:(id:string)=>Promise<void>
  State:(mode:Mode)=>Promise<Snapshot>
  History:(mode:Mode,port:string,start:number,end:number,buckets:number)=>Promise<Series>
  Audit:(mode:Mode)=>Promise<Audit[]>
@@ -15,7 +17,7 @@ if(fragment.has('token')){
  sessionStorage.setItem('sn.key',fragment.get('token')!)
  history.replaceState(null,'',location.pathname)
 }
-async function request<T>(route:string,parameters:Record<string,string|number>,post=false):Promise<T>{
+async function request<T>(route:string,parameters:Record<string,unknown>,post=false):Promise<T>{
  const headers:Record<string,string>={Authorization:'Bearer '+(sessionStorage.getItem('sn.key')??'')}
  const init:RequestInit={headers,method:post?'POST':'GET',signal:AbortSignal.timeout(15000)}
  if(post){init.body=JSON.stringify(parameters);headers['Content-Type']='application/json'}
@@ -26,6 +28,8 @@ async function request<T>(route:string,parameters:Record<string,string|number>,p
  return response.json()
 }
 export const api={
+ addTarget:(input:Enrollment)=>bridge()?.AddTarget(input)??request<string>('targets',{...input},true),
+ removeTarget:(id:string)=>bridge()?.RemoveTarget(id)??request<void>('remove',{id},true),
  state:(mode:Mode)=>bridge()?.State(mode)??request<Snapshot>('state',{mode}),
  audit:(mode:Mode)=>bridge()?.Audit(mode)??request<Audit[]>('audit',{mode}),
  history:(mode:Mode,port:string,start:number,end:number,buckets=420)=>bridge()?.History(mode,port,start,end,buckets)??request<Series>('history',{mode,port,start,end,buckets}),

@@ -27,7 +27,7 @@
   {#if detail.message}<p class="notice">{detail.message}</p>{/if}
   <dl>
    <div><dt>Adresse</dt><dd class="mono">{detail.address||'–'}</dd></div>
-   <div><dt>Datenquelle</dt><dd>{detail.source}</dd></div>
+   <div><dt>Datenquelle</dt><dd>{detail.source} · {detail.interval||snapshot.interval} s</dd></div>
    <div><dt>Uptime</dt><dd>{uptime(detail.uptime)}</dd></div>
    <div><dt>Letzter Kontakt</dt><dd>{stamp(detail.lastSeen)}</dd></div>
    {#each detail.details as entry}<div><dt>{entry.label}</dt><dd>{entry.value}</dd></div>{/each}

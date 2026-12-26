@@ -89,6 +89,7 @@ func (e *Engine) Apply(r core.Reading, now time.Time, interval time.Duration) er
 	defer e.mu.Unlock()
 	n := e.networks[core.Live]
 	d := r.Device
+	d.Interval = int(interval / time.Second)
 	var old *core.Device
 	for i := range n.state.Devices {
 		if n.state.Devices[i].ID == d.ID {
@@ -308,7 +309,15 @@ func (e *Engine) History(ctx context.Context, mode, port string, start, end int6
 		return Series{}, storage.ErrNotFound
 	}
 	step := max(int64(state.Interval), (end-start+int64(buckets)-1)/int64(buckets))
-	out := Series{Start: start, End: end, Step: step, Points: []core.Point{}}
+	if mode == core.Live {
+		for _, d := range state.Devices {
+			if slices.ContainsFunc(d.Ports, func(p core.Port) bool { return p.ID == port }) {
+				state.Interval = max(state.Interval, d.Interval)
+				break
+			}
+		}
+	}
+	out := Series{Start: start, End: end, Step: max(step, int64(state.Interval)), Points: []core.Point{}}
 	if mode == core.Demo {
 		for t := end; t >= start; t -= step {
 			out.Points = append(out.Points, collector.DemoPoint(target, t))

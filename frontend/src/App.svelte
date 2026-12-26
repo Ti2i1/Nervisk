@@ -12,6 +12,7 @@
  import Incidents from './Incidents.svelte'
  import PortRanking from './PortRanking.svelte'
  import Preferences from './Preferences.svelte'
+ import Enroll from './Enroll.svelte'
  import Icon from './Icon.svelte'
 
  const nav:{id:Page;name:string;title:string;icon:typeof Bell}[]=[
@@ -27,6 +28,7 @@
  function loadWidgets(){
   try{return {...defaults,...JSON.parse(localStorage.getItem('sn.widgets')||'{}')}}catch{return defaults}
  }
+ const auditNames:Record<string,string>={ack:'Alarm bestätigt',threshold:'Grenzwert geändert',add:'Ziel hinzugefügt',remove:'Ziel entfernt'}
  let widgets=$state<Record<string,boolean>>(loadWidgets())
  let dark=$state(localStorage.getItem('sn.theme')!=='light')
  const initialMode:Mode=localStorage.getItem('sn.mode')==='live'?'live':'demo'
@@ -110,6 +112,7 @@
  }
  function enter(e:KeyboardEvent){
   if(e.key!=='Enter')return
+  e.preventDefault()
   const d=matches.devices[0],p=matches.ports[0]?.port
   if(d){searchDialog.close();openDevice(d)}
   else if(p){searchDialog.close();showPort(p)}
@@ -162,6 +165,9 @@
      {#if snapshot&&page==='overview'}<div class="subtitle">{sites} {sites===1?'Standort':'Standorte'} <i>·</i> {snapshot.devices.length} Geräte <i>·</i> {mode==='demo'?'Simulierte Daten':'Lokale und konfigurierte Ziele'}</div>{/if}
      </div>
      <div class="actions">
+      {#if page==='devices'&&snapshot&&mode==='live'}
+       <Enroll {detail} devices={snapshot.devices} finished={msg=>{notify(msg);selectedDevice='';void refresh()}}/>
+      {/if}
       {#if snapshot}
        <span class={['live',error?'down':paused?'warning':'up']}><i class="dot"></i>{error?'Getrennt':paused?'Pausiert':'Aktuell'}</span>
        <span class="time">{clock(snapshot.time)}</span>
@@ -180,6 +186,9 @@
        {#if widgets.ports}<PortRanking {rows} {showPort} expand={()=>go('traffic')}/>{/if}
       </div>
      {:else if page==='devices'}
+      {#if mode==='demo'&&!detail}
+       <div class="mode-note row">Du siehst simulierte Geräte. <button class="textbtn" onclick={()=>setMode('live')}>Zum Live-Netz wechseln</button></div>
+      {/if}
       <Inventory {snapshot} {detail} {openDevice} {showPort} {edit} back={()=>go('devices')}/>
      {:else if page==='traffic'}
       <Traffic {snapshot} {rows} bind:portId full expand={()=>go('traffic')} {edit} {notify}/>
@@ -194,7 +203,7 @@
        <table><thead><tr><th>Zeitpunkt</th><th>Aktion</th><th>Objekt</th><th>Wert</th></tr></thead><tbody>
        {#each audit as entry}
         {const target=$derived(rows.find(r=>r.port.id===entry.subject))}
-        <tr><td>{stamp(entry.time)}</td><td>{entry.action==='ack'?'Alarm bestätigt':'Grenzwert geändert'}</td>
+        <tr><td>{stamp(entry.time)}</td><td>{auditNames[entry.action]??entry.action}</td>
         <td>{entry.action==='ack'?'Alarm #'+entry.value:target?target.device.name+' / '+target.port.name:entry.subject}</td>
         <td>{entry.action==='threshold'?entry.value+' %':'–'}</td></tr>
        {/each}

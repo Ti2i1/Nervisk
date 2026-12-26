@@ -15,8 +15,8 @@ Diese Datei und die Git-Historie sind die Übergabe zwischen Arbeitssitzungen. V
 - [x] Zeitreihen, Zählerdifferenzen, Alarme und lokaler Kollektor
 - [x] Simuliertes Netz mit Portdaten, Topologie und Geräteprofilen
 - [x] Desktop, optionaler lokaler Dienst und Bedienoberfläche
-- [ ] SNMP und Dienstprüfungen für konfigurierte Ziele
+- [x] SNMP und Dienstprüfungen für konfigurierte Ziele
 - [ ] Tests, Ressourcenmessungen, Pakete, Dokumentation
 - [ ] GitHub-Remote prüfen, Quellcode veröffentlichen, wenn verfügbar
 
-Der native Linux-Start und die lokale Browser-Oberfläche wurden überprüft. Nächster Schritt sind die gezielte Überwachung konfigurierter Geräte und automatisierte Bedienungstests.
+Geprüft sind der native Linux-Start, die Bedienung über den lokalen Dienst, Persistenz, ein lokaler Testagent für SNMPv2c, HTTP-Fehler, TLS-Ablehnung und die Go-Race-Tests. Die GitHub-Integration darf bestehende Repositories beschreiben, aber kein Repository erstellen. Der neue Remote ist noch nicht verfügbar. Nächste Schritte sind zusätzliche Prüfungen, Datenaufbewahrung und Installationspakete.
