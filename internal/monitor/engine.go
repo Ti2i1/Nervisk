@@ -1,0 +1,319 @@
+// Package monitor serializes measurement commits while keeping collection
+// independent of desktop clients. Published state is never mutated in place.
+package monitor
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"slices"
+	"sync"
+	"time"
+
+	"github.com/Ti2i1/SteadyNet/internal/collector"
+	"github.com/Ti2i1/SteadyNet/internal/core"
+	"github.com/Ti2i1/SteadyNet/internal/storage"
+)
+
+const Interval = 5 * time.Second
+const Day = 86400
+const Retention = 7 * Day
+
+var ErrInvalid = errors.New("ungültige Eingabe")
+
+type key struct{ device, port, rule string }
+type network struct {
+	state  core.State
+	limits map[string]int
+	active map[key]bool
+	links  map[string][]core.Link
+	last   map[string]core.Counter
+}
+type Engine struct {
+	mu       sync.RWMutex
+	store    *storage.Store
+	networks map[string]*network
+}
+
+func New(store *storage.Store) (*Engine, error) {
+	e := &Engine{store: store, networks: map[string]*network{}}
+	for _, mode := range []string{core.Live, core.Demo} {
+		limits, err := store.Limits(mode)
+		if err != nil {
+			return nil, err
+		}
+		alarms, err := store.Alarms(mode)
+		if err != nil {
+			return nil, err
+		}
+		n := &network{
+			state:  core.State{Mode: mode, Interval: int(Interval / time.Second), Devices: []core.Device{}, Links: []core.Link{}, Alarms: alarms},
+			limits: limits, active: map[key]bool{}, links: map[string][]core.Link{}, last: map[string]core.Counter{},
+		}
+		for _, a := range alarms {
+			if a.Closed == 0 {
+				n.active[key{a.Device, a.Port, a.Rule}] = true
+			}
+		}
+		e.networks[mode] = n
+	}
+	return e, nil
+}
+
+func (e *Engine) Bootstrap(ctx context.Context, now time.Time) error {
+	if err := e.store.Prune(now.Unix()-Retention, now.Unix()-90*Day); err != nil {
+		return err
+	}
+	return e.Tick(ctx, now)
+}
+func (e *Engine) Tick(ctx context.Context, now time.Time) error {
+	r := collector.Local(ctx, now)
+	if err := e.Apply(r, now, Interval); err != nil {
+		return err
+	}
+	devices, links := collector.Demo(now)
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	n := e.networks[core.Demo]
+	if err := e.publish(n, devices, now.Unix(), true); err != nil {
+		return err
+	}
+	n.state.Links = links
+	return nil
+}
+
+// Apply takes ownership of a collector result. A failed poll can preserve the
+// last known inventory, but it can never reuse the previous rate as live data.
+func (e *Engine) Apply(r core.Reading, now time.Time, interval time.Duration) error {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	n := e.networks[core.Live]
+	d := r.Device
+	var old *core.Device
+	for i := range n.state.Devices {
+		if n.state.Devices[i].ID == d.ID {
+			old = &n.state.Devices[i]
+			break
+		}
+	}
+	if old != nil && (d.Status == "down" || d.Status == "unknown") {
+		d.LastSeen = old.LastSeen
+		d.Ports = slices.Clone(old.Ports)
+		for i := range d.Ports {
+			d.Ports[i].Status = "unknown"
+		}
+		d.Details = old.Details
+		d.Model = old.Model
+		d.Vendor = old.Vendor
+		d.Kind = old.Kind
+		r.Links = n.links[d.ID]
+	}
+	for i := range d.Ports {
+		p := &d.Ports[i]
+		p.Point = core.Point{Time: now.Unix()}
+		if c, ok := r.Counters[p.ID]; ok && p.Status == "up" {
+			p.Point = core.Rate(n.last[p.ID], c, p.Speed, interval*3)
+		}
+	}
+	if err := e.publish(n, []core.Device{d}, now.Unix(), true); err != nil {
+		return err
+	}
+	if old != nil {
+		for _, p := range old.Ports {
+			delete(n.last, p.ID)
+		}
+	}
+	for _, p := range d.Ports {
+		if c, ok := r.Counters[p.ID]; ok && p.Status == "up" {
+			n.last[p.ID] = c
+		}
+	}
+	n.links[d.ID] = slices.Clone(r.Links)
+	all := []core.Link{}
+	for _, d := range n.state.Devices {
+		all = append(all, n.links[d.ID]...)
+	}
+	n.state.Links = all
+	return nil
+}
+
+func (e *Engine) publish(n *network, devices []core.Device, ts int64, record bool) error {
+	changes := []core.Decision{}
+	next := slices.Clone(n.state.Devices)
+	for i := range devices {
+		d := &devices[i]
+		if d.Ports == nil {
+			d.Ports = []core.Port{}
+		}
+		if d.Details == nil {
+			d.Details = []core.Detail{}
+		}
+		for j := range d.Ports {
+			p := &d.Ports[j]
+			p.Threshold = core.DefaultThreshold
+			if v, ok := n.limits[p.ID]; ok {
+				p.Threshold = v
+			}
+		}
+		for _, c := range core.Evaluate(*d) {
+			k := key{d.ID, c.Port, c.Rule}
+			if c.Breach && !n.active[k] || c.Clear && n.active[k] {
+				changes = append(changes, c)
+			}
+		}
+		idx := slices.IndexFunc(next, func(x core.Device) bool { return x.ID == d.ID })
+		if idx < 0 {
+			next = append(next, *d)
+		} else {
+			next[idx] = *d
+		}
+	}
+	var samples []core.Device
+	if record && n.state.Mode == core.Live {
+		samples = devices
+	}
+	if len(samples) > 0 || len(changes) > 0 {
+		if err := e.store.Write(n.state.Mode, samples, changes, ts); err != nil {
+			return err
+		}
+	}
+	if len(changes) > 0 {
+		alarms, err := e.store.Alarms(n.state.Mode)
+		if err != nil {
+			return err
+		}
+		n.state.Alarms = alarms
+		for _, c := range changes {
+			k := key{c.Device, c.Port, c.Rule}
+			if c.Clear {
+				delete(n.active, k)
+			} else {
+				n.active[k] = true
+			}
+		}
+	}
+	n.state.Devices = next
+	n.state.Time = max(ts, n.state.Time)
+	return nil
+}
+
+func (e *Engine) Run(ctx context.Context, report func(error)) {
+	ticker := time.NewTicker(Interval)
+	defer ticker.Stop()
+	gc := time.NewTicker(time.Hour)
+	defer gc.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			if err := e.Tick(ctx, time.Now()); err != nil {
+				report(err)
+			}
+		case t := <-gc.C:
+			if err := e.store.Prune(t.Unix()-Retention, t.Unix()-90*Day); err != nil {
+				report(err)
+			}
+		}
+	}
+}
+func (e *Engine) State(mode string) (core.State, error) {
+	e.mu.RLock()
+	defer e.mu.RUnlock()
+	n, ok := e.networks[mode]
+	if !ok {
+		return core.State{}, ErrInvalid
+	}
+	return n.state, nil
+}
+func (e *Engine) Audit(mode string) ([]storage.AuditEntry, error) {
+	if _, ok := e.networks[mode]; !ok {
+		return nil, ErrInvalid
+	}
+	return e.store.Audit(mode)
+}
+func (e *Engine) Ack(mode string, id int64) error {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	n, ok := e.networks[mode]
+	if !ok || id <= 0 {
+		return ErrInvalid
+	}
+	if err := e.store.Ack(mode, id, time.Now().Unix()); err != nil {
+		return err
+	}
+	a, err := e.store.Alarms(mode)
+	if err != nil {
+		return err
+	}
+	n.state.Alarms = a
+	return nil
+}
+func (e *Engine) SetLimit(mode, port string, value int) error {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	n, ok := e.networks[mode]
+	if !ok || value < 5 || value > 100 {
+		return ErrInvalid
+	}
+	now := time.Now().Unix()
+	for _, d := range n.state.Devices {
+		for _, p := range d.Ports {
+			if p.ID == port {
+				if p.Speed == 0 {
+					return fmt.Errorf("%w: Portgeschwindigkeit fehlt", ErrInvalid)
+				}
+				if err := e.store.SetLimit(mode, port, value, now); err != nil {
+					return err
+				}
+				n.limits[port] = value
+				d.Ports = slices.Clone(d.Ports)
+				return e.publish(n, []core.Device{d}, now, false)
+			}
+		}
+	}
+	return storage.ErrNotFound
+}
+
+type Series struct {
+	Start  int64        `json:"start"`
+	End    int64        `json:"end"`
+	Step   int64        `json:"step"`
+	Points []core.Point `json:"points"`
+}
+
+func (e *Engine) History(ctx context.Context, mode, port string, start, end int64, buckets int) (Series, error) {
+	if start <= 0 || end <= start || end-start > Retention || buckets < 2 || buckets > 10000 {
+		return Series{}, ErrInvalid
+	}
+	state, err := e.State(mode)
+	if err != nil {
+		return Series{}, err
+	}
+	if end > state.Time+60 {
+		return Series{}, ErrInvalid
+	}
+	var target core.Port
+	for _, d := range state.Devices {
+		for _, p := range d.Ports {
+			if p.ID == port {
+				target = p
+				break
+			}
+		}
+	}
+	if target.ID == "" {
+		return Series{}, storage.ErrNotFound
+	}
+	step := max(int64(state.Interval), (end-start+int64(buckets)-1)/int64(buckets))
+	out := Series{Start: start, End: end, Step: step, Points: []core.Point{}}
+	if mode == core.Demo {
+		for t := end; t >= start; t -= step {
+			out.Points = append(out.Points, collector.DemoPoint(target, t))
+		}
+		slices.Reverse(out.Points)
+	} else {
+		out.Points, err = e.store.History(ctx, port, start, end, step)
+	}
+	return out, err
+}

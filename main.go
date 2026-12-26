@@ -1,0 +1,61 @@
+//go:build desktop
+
+package main
+
+import (
+	"context"
+	"flag"
+	"github.com/Ti2i1/SteadyNet/frontend"
+	"github.com/Ti2i1/SteadyNet/internal/application"
+	"github.com/Ti2i1/SteadyNet/internal/core"
+	"github.com/Ti2i1/SteadyNet/internal/monitor"
+	"github.com/Ti2i1/SteadyNet/internal/storage"
+	"github.com/wailsapp/wails/v2"
+	"github.com/wailsapp/wails/v2/pkg/options"
+	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
+	wr "github.com/wailsapp/wails/v2/pkg/runtime"
+	"log"
+	"os"
+)
+
+// Bridge exposes only the intended operations to the bundled webview.
+type Bridge struct {
+	ctx    context.Context
+	engine *monitor.Engine
+}
+
+func (b *Bridge) State(mode string) (core.State, error) { return b.engine.State(mode) }
+func (b *Bridge) History(mode, port string, start, end int64, buckets int) (monitor.Series, error) {
+	return b.engine.History(b.ctx, mode, port, start, end, buckets)
+}
+func (b *Bridge) Ack(mode string, id int64) error { return b.engine.Ack(mode, id) }
+func (b *Bridge) SetLimit(mode, port string, value int) error {
+	return b.engine.SetLimit(mode, port, value)
+}
+func (b *Bridge) Audit(mode string) ([]storage.AuditEntry, error) { return b.engine.Audit(mode) }
+func (b *Bridge) SaveCSV(content string) (bool, error) {
+	path, err := wr.SaveFileDialog(b.ctx, wr.SaveDialogOptions{Title: "Messwerte exportieren", DefaultFilename: "SteadyNet.csv", Filters: []wr.FileFilter{{DisplayName: "CSV", Pattern: "*.csv"}}})
+	if err != nil || path == "" {
+		return false, err
+	}
+	return true, os.WriteFile(path, []byte(content), 0600)
+}
+func main() {
+	data := flag.String("data", "", "data directory")
+	flag.Parse()
+	app, err := application.Open(context.Background(), *data)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer app.Close()
+	b := &Bridge{engine: app.Engine}
+	err = wails.Run(&options.App{
+		Title: "SteadyNet", Width: 1480, Height: 940, MinWidth: 960, MinHeight: 660,
+		BackgroundColour: options.NewRGB(12, 17, 27),
+		AssetServer:      &assetserver.Options{Assets: frontend.Assets()},
+		Bind:             []any{b}, OnStartup: func(ctx context.Context) { b.ctx = ctx },
+	})
+	if err != nil {
+		log.Print(err)
+	}
+}

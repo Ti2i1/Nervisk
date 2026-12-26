@@ -1,0 +1,52 @@
+// Package application owns the lifecycle common to the native and service binaries.
+package application
+
+import (
+	"context"
+	"log"
+	"os"
+	"path/filepath"
+	"sync"
+	"time"
+
+	"github.com/Ti2i1/SteadyNet/internal/monitor"
+	"github.com/Ti2i1/SteadyNet/internal/storage"
+)
+
+type App struct {
+	Engine *monitor.Engine
+	store  *storage.Store
+	cancel context.CancelFunc
+	wg     sync.WaitGroup
+}
+
+func Open(parent context.Context, dir string) (*App, error) {
+	if dir == "" {
+		base, err := os.UserConfigDir()
+		if err != nil {
+			return nil, err
+		}
+		dir = filepath.Join(base, "SteadyNet")
+	}
+	store, err := storage.Open(filepath.Join(dir, "metrics.db"))
+	if err != nil {
+		return nil, err
+	}
+	engine, err := monitor.New(store)
+	if err == nil {
+		err = engine.Bootstrap(parent, time.Now())
+	}
+	if err != nil {
+		store.Close()
+		return nil, err
+	}
+	ctx, cancel := context.WithCancel(parent)
+	a := &App{Engine: engine, store: store, cancel: cancel}
+	a.wg.Go(func() { engine.Run(ctx, func(err error) { log.Printf("Messung fehlgeschlagen: %v", err) }) })
+	return a, nil
+}
+func (a *App) Close() error {
+	a.cancel()
+	a.wg.Wait()
+	return a.store.Close()
+}
