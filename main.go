@@ -20,11 +20,14 @@ import (
 
 // Bridge exposes only the intended operations to the bundled webview.
 type Bridge struct {
-	ctx    context.Context
-	engine *monitor.Engine
+	ctx      context.Context
+	engine   *monitor.Engine
+	registry *monitor.Registry
 }
 
-func (b *Bridge) State(mode string) (core.State, error) { return b.engine.State(mode) }
+func (b *Bridge) AddTarget(in core.Enrollment) (string, error) { return b.registry.Add(in) }
+func (b *Bridge) RemoveTarget(id string) error                 { return b.registry.Remove(id) }
+func (b *Bridge) State(mode string) (core.State, error)        { return b.engine.State(mode) }
 func (b *Bridge) History(mode, port string, start, end int64, buckets int) (monitor.Series, error) {
 	return b.engine.History(b.ctx, mode, port, start, end, buckets)
 }
@@ -42,13 +45,20 @@ func (b *Bridge) SaveCSV(content string) (bool, error) {
 }
 func main() {
 	data := flag.String("data", "", "data directory")
+	importFile := flag.String("import", "", "enroll one target from JSON and exit")
 	flag.Parse()
 	app, err := application.Open(context.Background(), *data)
 	if err != nil {
 		log.Fatal(err)
 	}
 	defer app.Close()
-	b := &Bridge{engine: app.Engine}
+	if *importFile != "" {
+		if err := app.Import(*importFile); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
+	b := &Bridge{engine: app.Engine, registry: app.Registry}
 	err = wails.Run(&options.App{
 		Title: "SteadyNet", Width: 1480, Height: 940, MinWidth: 960, MinHeight: 660,
 		BackgroundColour: options.NewRGB(12, 17, 27),

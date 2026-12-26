@@ -102,10 +102,16 @@ func (e *Engine) Apply(r core.Reading, now time.Time, interval time.Duration) er
 		for i := range d.Ports {
 			d.Ports[i].Status = "unknown"
 		}
-		d.Details = old.Details
-		d.Model = old.Model
+		if len(d.Details) == 0 {
+			d.Details = old.Details
+		}
+		if d.Model == "" {
+			d.Model = old.Model
+		}
 		d.Vendor = old.Vendor
-		d.Kind = old.Kind
+		if d.Kind == "" || d.Kind == "unknown" {
+			d.Kind = old.Kind
+		}
 		r.Links = n.links[d.ID]
 	}
 	for i := range d.Ports {
@@ -129,11 +135,7 @@ func (e *Engine) Apply(r core.Reading, now time.Time, interval time.Duration) er
 		}
 	}
 	n.links[d.ID] = slices.Clone(r.Links)
-	all := []core.Link{}
-	for _, d := range n.state.Devices {
-		all = append(all, n.links[d.ID]...)
-	}
-	n.state.Links = all
+	n.rebuildLinks()
 	return nil
 }
 

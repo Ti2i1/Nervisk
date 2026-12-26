@@ -26,6 +26,7 @@ func main() {
 func run() error {
 	port := flag.Int("port", 9731, "HTTP port on 127.0.0.1 (0 = automatic)")
 	data := flag.String("data", "", "data directory")
+	importFile := flag.String("import", "", "enroll one target from JSON and exit")
 	flag.Parse()
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -39,9 +40,15 @@ func run() error {
 		return err
 	}
 	defer app.Close()
+	if *importFile != "" {
+		if err := app.Import(*importFile); err != nil {
+			return err
+		}
+		return nil
+	}
 	token := rand.Text()
 	host := listener.Addr().String()
-	srv := &http.Server{Handler: httpui.New(app.Engine, frontend.Assets(), host, token), ReadHeaderTimeout: 4 * time.Second, ReadTimeout: 8 * time.Second, WriteTimeout: 20 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 16384}
+	srv := &http.Server{Handler: httpui.New(app.Engine, app.Registry, frontend.Assets(), host, token), ReadHeaderTimeout: 4 * time.Second, ReadTimeout: 8 * time.Second, WriteTimeout: 20 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 16384}
 	fmt.Printf("SteadyNet · http://%s/#token=%s\n", host, token)
 	done := make(chan error, 1)
 	go func() { done <- srv.Serve(listener) }()

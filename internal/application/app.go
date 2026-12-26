@@ -14,10 +14,11 @@ import (
 )
 
 type App struct {
-	Engine *monitor.Engine
-	store  *storage.Store
-	cancel context.CancelFunc
-	wg     sync.WaitGroup
+	Engine   *monitor.Engine
+	Registry *monitor.Registry
+	store    *storage.Store
+	cancel   context.CancelFunc
+	wg       sync.WaitGroup
 }
 
 func Open(parent context.Context, dir string) (*App, error) {
@@ -42,11 +43,18 @@ func Open(parent context.Context, dir string) (*App, error) {
 	}
 	ctx, cancel := context.WithCancel(parent)
 	a := &App{Engine: engine, store: store, cancel: cancel}
+	a.Registry, err = monitor.StartRegistry(ctx, engine)
+	if err != nil {
+		cancel()
+		store.Close()
+		return nil, err
+	}
 	a.wg.Go(func() { engine.Run(ctx, func(err error) { log.Printf("Messung fehlgeschlagen: %v", err) }) })
 	return a, nil
 }
 func (a *App) Close() error {
 	a.cancel()
+	a.Registry.Close()
 	a.wg.Wait()
 	return a.store.Close()
 }

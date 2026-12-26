@@ -51,10 +51,10 @@ func migrate(db *sql.DB) error {
 	if err := db.QueryRow("PRAGMA user_version").Scan(&version); err != nil {
 		return err
 	}
-	if version > 1 {
+	if version > 2 {
 		return fmt.Errorf("unsupported schema version %d", version)
 	}
-	if version == 1 {
+	if version == 2 {
 		return nil
 	}
 	_, err := db.Exec(`BEGIN IMMEDIATE;
@@ -78,7 +78,8 @@ func migrate(db *sql.DB) error {
    id INTEGER PRIMARY KEY AUTOINCREMENT, mode TEXT NOT NULL, ts INTEGER NOT NULL, action TEXT NOT NULL,
    subject TEXT NOT NULL, value INTEGER NOT NULL
  );
- PRAGMA user_version=1; COMMIT;`)
+ CREATE TABLE IF NOT EXISTS targets (id TEXT PRIMARY KEY, config BLOB NOT NULL);
+ PRAGMA user_version=2; COMMIT;`)
 	return err
 }
 func (s *Store) Close() error { return s.db.Close() }

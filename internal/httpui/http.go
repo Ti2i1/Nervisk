@@ -13,11 +13,12 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/Ti2i1/SteadyNet/internal/core"
 	"github.com/Ti2i1/SteadyNet/internal/monitor"
 	"github.com/Ti2i1/SteadyNet/internal/storage"
 )
 
-func New(e *monitor.Engine, assets fs.FS, host, token string) http.Handler {
+func New(e *monitor.Engine, registry *monitor.Registry, assets fs.FS, host, token string) http.Handler {
 	mux := http.NewServeMux()
 	answer := func(w http.ResponseWriter, data any, err error) {
 		w.Header().Set("Content-Type", "application/json")
@@ -80,6 +81,23 @@ func New(e *monitor.Engine, assets fs.FS, host, token string) http.Handler {
 		}
 		if decode(w, r, &in) {
 			answer(w, true, e.SetLimit(in.Mode, in.Port, in.Value))
+		}
+	})
+	mux.HandleFunc("POST /api/v1/targets", func(w http.ResponseWriter, r *http.Request) {
+		var in core.Enrollment
+		if decode(w, r, &in) {
+			if in.Target.Protocol == "snmp" || in.Secret != (core.Secret{}) {
+				answer(w, nil, monitor.ErrInvalid)
+				return
+			}
+			id, err := registry.Add(in)
+			answer(w, id, err)
+		}
+	})
+	mux.HandleFunc("POST /api/v1/remove", func(w http.ResponseWriter, r *http.Request) {
+		var in struct{ ID string }
+		if decode(w, r, &in) {
+			answer(w, true, registry.Remove(in.ID))
 		}
 	})
 	mux.Handle("GET /", http.FileServer(http.FS(assets)))
