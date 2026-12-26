@@ -2,6 +2,7 @@
  import {Download,Search,RadioTower,ArrowUpRight,FilterX,Inbox} from '@lucide/svelte'
  import type {Snapshot,Device,Journal,Receiver} from './types'
  import {api} from './api'
+ import {csvCell as textCell} from './csv'
  import {stamp,errorText} from './format'
  let {snapshot,notify,openDevice}:{snapshot:Snapshot;notify:(msg:string)=>void;openDevice:(d:Device)=>void}=$props()
  let journal=$state.raw<Journal>(),error=$state(''),kind=$state(''),severity=$state(7),search=$state('')
@@ -20,7 +21,6 @@
   },query?180:0)
   return ()=>{stale=true;clearTimeout(timer)}
  })
- const textCell=(v:string)=>'"'+v.replace(/^[\s]*[=@+\-]/,"'$&").replaceAll('"','""')+'"'
  async function download(){
   if(!journal||fetching)return
   const lines=['source,received_utc,sender,device,transport,severity,topic,message,count']

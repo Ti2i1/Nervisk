@@ -2,6 +2,7 @@
  import {Download,CalendarDays,ArrowUpRight} from '@lucide/svelte'
  import type {Snapshot,Health,Report,Device} from './types'
  import {api} from './api'
+ import {csvCell} from './csv'
  import {num,stamp,errorText} from './format'
  let {snapshot,notify,openDevice}:{snapshot:Snapshot;notify:(msg:string)=>void;openDevice:(d:Device)=>void}=$props()
  let hours=$state(24),report=$state.raw<Report>(),error=$state('')
@@ -37,8 +38,7 @@
   const lines=['source,device_id,name,from_utc,until_utc,successful,failed,unknown,maintenance,avg_latency_ms,icmp_sent,icmp_received']
   const iso=(ts:number)=>new Date(ts*1000).toISOString()
   for(const {d,all:h} of rows){
-   const safeName=d.name.replace(/^[=+@-]/,"'$&").replaceAll('"','""')
-   lines.push([snapshot.mode,d.id,'"'+safeName+'"',iso(report.start),iso(snapshot.time),h.up,h.down,h.unknown,h.maintenance,h.timed?(h.milliseconds/h.timed).toFixed(3):'',h.sent,h.received].join(','))
+   lines.push([snapshot.mode,d.id,csvCell(d.name),iso(report.start),iso(snapshot.time),h.up,h.down,h.unknown,h.maintenance,h.timed?(h.milliseconds/h.timed).toFixed(3):'',h.sent,h.received].join(','))
   }
   try{if(await api.save(lines.join('\r\n')+'\r\n','Verfügbarkeit-'+snapshot.mode))notify('Bericht exportiert')}catch(e){notify(errorText(e))}
  }

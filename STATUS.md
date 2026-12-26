@@ -16,6 +16,7 @@ Diese Datei und die Git-Historie sind die Übergabe zwischen Arbeitssitzungen. V
 - [x] Simuliertes Netz mit Portdaten, Topologie und Geräteprofilen
 - [x] Desktop, optionaler lokaler Dienst und Bedienoberfläche
 - [x] SNMP und Dienstprüfungen für konfigurierte Ziele
+- [x] LLDP- und CDP-Nachbarliste, getrennte Konfliktansicht und CSV-Exporte für Inventar und Ports
 - [x] Tests, erste Pakete und Betriebsanleitung
 - [x] NetFlow v5/v9, IPFIX und sFlow v5 mit Top Talkers, Filterung und CSV
 - [ ] Ressourcen- und Langzeittests an größeren Installationen

@@ -1,15 +1,26 @@
 <script lang="ts">
  import {Plus,Trash2,Server,ShieldCheck} from '@lucide/svelte'
- import type {Device,Enrollment} from './types'
+ import type {Device,Enrollment,Link} from './types'
  import {api} from './api'
  import {errorText} from './format'
- let {detail,devices,finished}:{detail?:Device;devices:Device[];finished:(message:string)=>void}=$props()
+ let {detail,devices,finished,proposals=false}:{proposals?:boolean;detail?:Device;devices:Device[];finished:(message:string)=>void}=$props()
  let dialog:HTMLDialogElement
  const native=api.native()
  const ports:Record<string,number>={icmp:0,snmp:161,https:443,http:80,tcp:443}
  let name=$state(''),host=$state(''),site=$state(''),interval=$state(30),protocol=$state('https'),port=$state(443),path=$state('/'),parent=$state('')
  let user=$state(''),community=$state(''),auth=$state(''),privacy=$state(''),version=$state('3')
  let saving=$state(false),error=$state('')
+ export function propose(row:Link,observer:Device){
+  if(!proposals||detail||row.conflict||row.to||observer.id!==row.from)return
+  reset()
+  name=(row.name||row.address||'').slice(0,90)
+  site=observer.site
+  host=row.address??''
+  protocol='icmp'
+  parent=observer.id
+  port=0
+  show()
+ }
  function clear(){auth=privacy=community=''}
  function show(){error='';clear();dialog.showModal()}
  function reset(){
@@ -40,19 +51,20 @@
  }
 </script>
 
-{#if !detail}
+{#if !proposals&&!detail}
  <button class="btn primary" onclick={show}><Plus size={16}/>Ziel hinzufügen</button>
-{:else if detail.id!=='local'}
+{:else if detail&&detail.id!=='local'}
  <button class="btn red" onclick={show}><Trash2 size={15}/>Entfernen</button>
 {/if}
 <dialog bind:this={dialog} onclose={clear} oncancel={e=>{if(saving)e.preventDefault()}}>
  <form onsubmit={save}>
   {#if detail}
    <h2 class="row"><Trash2 size={18}/>Ziel entfernen</h2>
-   <p>Die Überwachung von <b>{detail.name}</b> endet. Aktive Alarme werden geschlossen und zugehörige Einträge im Systemschlüsselbund gelöscht. Bisherige Messwerte bleiben bis zum Ablauf der Aufbewahrungsfrist gespeichert.</p>
+   <p>Die Überwachung von <b>{detail.name}</b> endet. Aktive Alarme werden geschlossen und zugehörige Einträge im Systemschlüsselbund gelöscht. Sensorverläufe werden gelöscht. Portmessungen und Verfügbarkeitsberichte verbleiben bis zur regulären Bereinigung in der Datenbank.</p>
   {:else}
    <h2 class="row"><Server size={18}/>Überwachung hinzufügen</h2>
-   <p>Gib ein einzelnes Gerät oder einen Dienst in einem von dir verwalteten Netz an.</p>
+   {#if proposals}<p>Prüfe die gemeldete Adresse und den Gerätenamen vor der Übernahme. Richte nur Geräte ein, die du selbst verwaltest. Das Ziel erhält keine Zugangsdaten vom meldenden Gerät.</p>
+   {:else}<p>Gib ein einzelnes Gerät oder einen Dienst in einem von dir verwalteten Netz an.</p>{/if}
    <div class="fields">
     <label>Name<input required maxlength="90" placeholder="Core-Switch" bind:value={name}/></label>
     <label>Standort<input maxlength="90" placeholder="Standard" bind:value={site}/></label>

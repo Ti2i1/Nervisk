@@ -1,10 +1,11 @@
 <script lang="ts">
  import {onMount,tick} from 'svelte'
- import {LayoutDashboard,Server,Workflow,ChartSpline,ChartPie,RadioTower,Bell,ScrollText,Settings,Sun,Moon,PanelLeft,ChevronRight,ChevronDown,Search,Pause,Play,X,Database,Radio,FlaskConical,RefreshCw,SlidersHorizontal,Check,Activity,ScanLine} from '@lucide/svelte'
+ import {LayoutDashboard,Server,Workflow,ChartSpline,ChartPie,Radar,RadioTower,Bell,ScrollText,Settings,Sun,Moon,PanelLeft,ChevronRight,ChevronDown,Search,Pause,Play,X,Database,Radio,FlaskConical,RefreshCw,SlidersHorizontal,Check,Activity,ScanLine} from '@lucide/svelte'
  import type {Page,Mode,Snapshot,Device,Port,Alarm,Audit} from './types'
  import {api} from './api'
  import {clock,errorText,stamp} from './format'
  import Summary from './Summary.svelte'
+ import Neighbors from './Neighbors.svelte'
  import NetworkMap from './NetworkMap.svelte'
  import Inventory from './Inventory.svelte'
  import Traffic from './Traffic.svelte'
@@ -21,6 +22,7 @@
  const nav:{id:Page;name:string;title:string;icon:typeof Bell}[]=[
   {id:'overview',name:'Übersicht',title:'Netzwerkübersicht',icon:LayoutDashboard},
   {id:'devices',name:'Geräte',title:'Geräte',icon:Server},
+  {id:'neighbors',name:'Erkennung',title:'Nachbarerkennung',icon:Radar},
   {id:'map',name:'Topologie',title:'Topologie',icon:Workflow},
   {id:'traffic',name:'Traffic',title:'Traffic-Analyse',icon:ChartSpline},
   {id:'flows',name:'Flows',title:'Flow-Analyse',icon:ChartPie},
@@ -201,6 +203,8 @@
       <PortTable {rows} id={portId} {showPort} {edit}/>
      {:else if page==='flows'}
       <Flows {snapshot} {notify}/>
+     {:else if page==='neighbors'}
+      <Neighbors {snapshot} {openDevice} finished={msg=>{notify(msg);void refresh()}}/>
      {:else if page==='map'}
       <NetworkMap {snapshot} {openDevice} full expand={()=>{}}/>
      {:else if page==='alarms'}

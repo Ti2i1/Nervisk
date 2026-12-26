@@ -1,5 +1,5 @@
 export type Mode='live'|'demo'
-export type Page='events'|'flows'|'health'|'overview'|'devices'|'traffic'|'map'|'alarms'|'audit'|'settings'
+export type Page='neighbors'|'events'|'flows'|'health'|'overview'|'devices'|'traffic'|'map'|'alarms'|'audit'|'settings'
 export type Status='up'|'warning'|'down'|'unknown'|'disabled'
 export interface Point{ time:number;rx:number;tx:number;valid:boolean }
 export interface Port extends Point{fcsErrors?:number;
@@ -11,12 +11,12 @@ export interface Device{sensors?:Sensor[];maintenance:boolean;
  status:Status;source:string;interval:number;lastSeen:number;uptime:number;latency:number|null;
  details:{label:string;value:string}[];ports:Port[];message?:string
 }
-export interface Link{from:string;to:string;port:string;source:string}
+export interface Link{name?:string;address?:string;local?:string;remote?:string;conflict?:boolean;from:string;to:string;port:string;source:string}
 export interface Alarm{
  id:number;device:string;port:string;rule:string;severity:'critical'|'warning';message:string;
  opened:number;acked:number;closed:number
 }
-export interface Snapshot{windows:Maintenance[];mode:Mode;time:number;interval:number;devices:Device[];links:Link[];alarms:Alarm[]}
+export interface Snapshot{neighbors?:Link[];windows:Maintenance[];mode:Mode;time:number;interval:number;devices:Device[];links:Link[];alarms:Alarm[]}
 export interface Series{start:number;end:number;step:number;points:Point[]}
 export interface Audit{time:number;action:string;subject:string;value:number}
 export type PortRow={device:Device;port:Port}

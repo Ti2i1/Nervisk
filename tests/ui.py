@@ -1,4 +1,5 @@
 """Offline application smoke test. Uses an ephemeral data directory and loopback target."""
+from csv import DictReader
 from pathlib import Path
 import os
 import shutil
@@ -108,6 +109,29 @@ def run(browser, url, directory, port):
     label("Gerät oder Port suchen").fill("EDGE-FW-01")
     page.keyboard.press("Enter")
     expect(page.locator(".summary h2")).to_have_text("EDGE-FW-01")
+    button("Geräte").click()
+    label("Geräte filtern").fill("Cisco")
+    with page.expect_download() as downloaded:
+        button("Inventar als CSV").click()
+    inventory = directory / "inventory.csv"
+    downloaded.value.save_as(inventory)
+    with inventory.open(encoding="utf-8", newline="") as stream:
+        exported = list(DictReader(stream))
+    assert len(exported) == 3 and all(d["vendor"] == "Cisco" for d in exported)
+    assert {d["name"]: d["serial"] for d in exported} == {
+        "CORE-SW-01": "DEMO-0001", "DIST-SW-02": "DEMO-0003", "ACCESS-SW-01": "DEMO-0008"
+    }
+    button("Erkennung").click()
+    button("Neu").click()
+    expect(page.locator(".neighbors tbody tr")).to_have_count(2)
+    expect(button("Übernehmen")).to_have_count(0)
+    label("Nachbarn filtern").fill("2001:db8")
+    expect(page.locator(".neighbors tbody tr")).to_have_count(1)
+    with page.expect_download() as downloaded:
+        button("Nachbarn als CSV").click()
+    neighbors = directory / "discovery.csv"
+    downloaded.value.save_as(neighbors)
+    assert "2001:db8:20::17" in neighbors.read_text()
     button("Topologie").click()
     button("Vergrößern").click()
     button("Layout zurücksetzen").click()
@@ -129,6 +153,11 @@ def run(browser, url, directory, port):
     label("Messwerte filtern").fill("Netzteil")
     expect(page.get_by_text("Dieses Bauteil meldet",exact=False)).to_be_visible()
     button("Ports (12)").click()
+    with page.expect_download() as downloaded:
+        button("Ports als CSV").click()
+    ports = directory / "ports.csv"
+    downloaded.value.save_as(ports)
+    assert len(ports.read_text().splitlines())==13
     button("Wartung planen").click()
     button("Speichern").click()
     expect(button("Wartung bearbeiten")).to_be_visible()
@@ -158,6 +187,9 @@ def run(browser, url, directory, port):
     button("Ereignisse").click()
     expect(page.get_by_text("Keine Empfänger aktiv",exact=True)).to_be_visible()
     expect(page.locator(".journal tbody tr")).to_have_count(0)
+    button("Geräte").click()
+    button("Erkennung").click()
+    expect(page.get_by_text("Noch keine Nachbarn gemeldet",exact=True)).to_be_visible()
     button("Geräte").click()
     button("Ziel hinzufügen").click()
     label("Name").fill("Testdienst")

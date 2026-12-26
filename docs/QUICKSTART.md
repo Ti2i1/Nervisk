@@ -44,6 +44,12 @@ Ein Import nimmt genau ein Ziel aus einer JSON-Datei entgegen. Vor dem Import di
 
 Das Beispiel erwartet im Prozess die Umgebungsvariablen `STEADYNET_CORE_AUTH` und `STEADYNET_CORE_PRIVACY`. Sie müssen sowohl beim Import als auch beim späteren Betrieb vorhanden sein. Für v2c wäre `STEADYNET_CORE_COMMUNITY` erforderlich. Ein Umgebungsprofil wird nur über den lokalen Dateiimport eingerichtet. Den Variableninhalt außerhalb des Projekts über die eigene Geheimnisverwaltung bereitstellen. Die JSON-Datei akzeptiert keine Passwortfelder.
 
+## Erkennung und Inventar
+
+Unter **Erkennung** erscheinen die über LLDP oder Cisco CDP gemeldeten Nachbarn der eingerichteten SNMP-Geräte. Die Liste zeigt lokale und entfernte Ports sowie die gemeldete Management-IP, sofern verfügbar. SteadyNet ordnet eindeutige Treffer dem Inventar zu. Bei einem Konflikt von Name und Adresse bleibt die Zuordnung offen. Die Schaltfläche **Übernehmen** öffnet im Live-Netz ein vorausgefülltes Formular. Vor dem Speichern die Adresse und den Standort prüfen. Die Zugangsdaten des meldenden Geräts werden nicht übertragen.
+
+In der Geräteliste exportiert **Inventar als CSV** die gerade gefilterten Geräte mit Standort, Modell und verfügbaren Versions- und Seriennummern. Über die Gerätedetails können die Ports als eigene CSV-Datei gespeichert werden. In der Nachbarerkennung berücksichtigt der Export ebenfalls die Filter.
+
 ## Geräte und Messwerte
 
 Unter **Geräte** ein Gerät öffnen und zwischen **Ports** und **Messwerte** wechseln. Bauteile können mit der Suche nach Namen, Kategorie oder MIB gefunden werden. Bei einem Zahlenwert stehen drei Stunden, ein Tag und sieben Tage zur Wahl. Die Linie zeigt den Mittelwert, die Fläche den Bereich zwischen Minimum und Maximum. Ein Datenpunkt enthält alle erfolgreichen Messungen eines Fünf-Minuten-Intervalls. Für sieben Tage werden jeweils sechs Intervalle zusammengefasst. Der CSV-Export enthält zusätzlich die Anzahl der Messungen und UTC-Zeitstempel. Nach Neustarts bleiben echte Daten erhalten. Bei einem Ausfall werden alte Werte nicht als neue Messungen gezählt.

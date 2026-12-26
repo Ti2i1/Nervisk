@@ -1,7 +1,9 @@
 <script lang="ts">
- import {Search,ChevronRight,ChartSpline,SlidersHorizontal,ArrowDownLeft,ArrowUpRight,ArrowUpDown,ArrowLeft} from '@lucide/svelte'
+ import {Download,Search,ChevronRight,ChartSpline,SlidersHorizontal,ArrowDownLeft,ArrowUpRight,ArrowUpDown,ArrowLeft} from '@lucide/svelte'
  import type {Device,Snapshot,Port} from './types'
- import {kind,status,rate,num,stamp,uptime,usage,percentage} from './format'
+ import {errorText,kind,status,rate,num,stamp,uptime,usage,percentage} from './format'
+ import {api} from './api'
+ import {csvRows} from './csv'
  import Maintenance from './Maintenance.svelte'
  import Icon from './Icon.svelte'
  import Sensors from './Sensors.svelte'
@@ -15,6 +17,19 @@
  let devices=$derived(snapshot.devices.filter(d=>
   (!site||d.site===site)&&(!filterState||d.status===filterState)&&[d.name,d.address,d.model,d.vendor,d.site,kind[d.kind]??d.kind].join(' ').toLowerCase().includes(filter.toLowerCase().trim())
  ).sort((a,b)=>(desc?-1:1)*(sort==='usage'?loading(a)-loading(b):a[sort].localeCompare(b[sort],'de',{numeric:true}))))
+ async function exportDevices(){
+  const output=csvRows('source,device_id,name,site,address,kind,vendor,model,serial,software,firmware,hardware,status,last_seen_utc,ports',devices.map(d=>{
+   const info=(key:string)=>d.details.find(row=>row.label===key)?.value
+   return [snapshot.mode,d.id,d.name,d.site,d.address,d.kind,d.vendor,d.model,info('Seriennummer'),info('Software')||info('System'),info('Firmware'),info('Hardware'),d.status,d.lastSeen?new Date(d.lastSeen*1000).toISOString():'',d.ports.length]
+  }))
+  try{if(await api.save(output,'Inventar-'+snapshot.mode))finished('Inventar exportiert')}catch(e){finished(errorText(e))}
+ }
+ async function exportPorts(d:Device){
+  const output=csvRows('source,device_id,device,port_id,name,alias,mac,status,speed_bit_s,duplex,mtu,rx_bit_s,tx_bit_s,errors,discards,fcs_errors,threshold_percent',d.ports.map(p=>[
+   snapshot.mode,d.id,d.name,p.id,p.name,p.alias,p.mac,p.status,p.speed||'',p.duplex,p.mtu||'',p.valid?p.rx:null,p.valid?p.tx:null,p.errors,p.discards,p.fcsErrors,p.threshold
+  ]))
+  try{if(await api.save(output,'Ports-'+snapshot.mode))finished('Ports exportiert')}catch(e){finished(errorText(e))}
+ }
 </script>
 
 {#if detail}
@@ -47,7 +62,8 @@
   {#key detail.id}<Sensors device={detail} {snapshot} {finished}/>{/key}
  {:else}
  <section class="panel">
-  <div class="panelhead"><h2>Schnittstellen</h2><span class="muted">{detail.ports.length} Ports</span></div>
+  <div class="panelhead"><h2>Schnittstellen</h2><span class="muted">{detail.ports.length} Ports</span>
+   <button class="btn" disabled={!detail.ports.length} onclick={()=>detail&&exportPorts(detail)}><Download size={15}/>Ports als CSV</button></div>
   {#if detail.ports.length}
   <div class="tablewrap">
    <table>
@@ -76,6 +92,7 @@
   <select aria-label="Standort" bind:value={site}><option value="">Alle Standorte</option>{#each sites as s}<option value={s}>{s}</option>{/each}</select>
   <select aria-label="Gerätestatus" bind:value={filterState}><option value="">Alle Status</option>{#each Object.entries(status) as [key,value]}<option value={key}>{value}</option>{/each}</select>
   <span class="muted">{devices.length} von {snapshot.devices.length} Geräten</span>
+  <button class="btn" disabled={!devices.length} onclick={exportDevices}><Download size={15}/>Inventar als CSV</button>
  </div>
  <section class="panel tablewrap">
   <table>
