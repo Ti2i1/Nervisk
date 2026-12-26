@@ -225,14 +225,11 @@ func readSNMP(ctx context.Context, t core.Target, s core.Secret) core.Reading {
 		})
 	}
 	neighbors(lldpNames, "LLDP", 1)
-	if strings.HasPrefix(object, ".1.3.6.1.4.1.9.") || strings.Contains(strings.ToLower(d.Vendor), "cisco") {
+	cisco := strings.HasPrefix(strings.TrimPrefix(object, "."), "1.3.6.1.4.1.9.") || strings.Contains(strings.ToLower(d.Vendor), "cisco")
+	if cisco {
 		neighbors(cdpNames, "CDP", 0)
-		_ = walk(ctx, c, ciscoCPU, 16, func(p snmp.SnmpPDU) {
-			if pct, ok := number(p); ok && pct <= 100 {
-				add("CPU · 1 Min.", fmt.Sprintf("%d %%", pct))
-			}
-		})
 	}
+	profiles(ctx, c, &d, parts, cisco)
 	r.Device = d
 	return r
 }

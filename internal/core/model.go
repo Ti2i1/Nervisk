@@ -14,6 +14,7 @@ const (
 )
 
 type Device struct {
+	Sensors     []Sensor `json:"sensors,omitempty"`
 	Sent        int      `json:"-"`
 	Received    int      `json:"-"`
 	Maintenance bool     `json:"maintenance"`
@@ -45,17 +46,18 @@ type Link struct {
 	Source string `json:"source"`
 }
 type Port struct {
-	ID        string `json:"id"`
-	Name      string `json:"name"`
-	Alias     string `json:"alias"`
-	Speed     uint64 `json:"speed"` // bit/s per direction, 0 means unreported
-	MTU       int    `json:"mtu"`
-	MAC       string `json:"mac"`
-	Duplex    string `json:"duplex"`
-	Status    string `json:"status"`
-	Errors    uint64 `json:"errors"`
-	Discards  uint64 `json:"discards"`
-	Threshold int    `json:"threshold"`
+	FCSErrors *uint64 `json:"fcsErrors,omitempty"`
+	ID        string  `json:"id"`
+	Name      string  `json:"name"`
+	Alias     string  `json:"alias"`
+	Speed     uint64  `json:"speed"` // bit/s per direction, 0 means unreported
+	MTU       int     `json:"mtu"`
+	MAC       string  `json:"mac"`
+	Duplex    string  `json:"duplex"`
+	Status    string  `json:"status"`
+	Errors    uint64  `json:"errors"`
+	Discards  uint64  `json:"discards"`
+	Threshold int     `json:"threshold"`
 	Point
 }
 
