@@ -25,12 +25,12 @@ func Poll(ctx context.Context, t core.Target, secret core.Secret) core.Reading {
 	d := baseDevice(t)
 	r := core.Reading{Device: d}
 	if err := t.Validate(); err != nil {
-		r.Device.Message = "Zielkonfiguration ungültig"
+		r.Device.Message = "Invalid target configuration"
 		return r
 	}
 	if t.Protocol == "snmp" {
 		if err := secret.Validate(t); err != nil {
-			r.Device.Message = "SNMP-Zugangsdaten fehlen"
+			r.Device.Message = "Missing SNMP credentials"
 			return r
 		}
 		r = readSNMP(ctx, t, secret)
@@ -38,10 +38,10 @@ func Poll(ctx context.Context, t core.Target, secret core.Secret) core.Reading {
 		r.Device = checkService(ctx, t)
 	}
 	if r.Device.Latency != nil {
-		addSensor(&r.Device, core.Sensor{ID: "network/latency", Name: "Antwortzeit", Category: "network", Source: r.Device.Source, Unit: "ms", Value: r.Device.Latency})
+		addSensor(&r.Device, core.Sensor{ID: "network/latency", Name: "Response time", Category: "network", Source: r.Device.Source, Unit: "ms", Value: r.Device.Latency})
 	}
 	if t.Parent != "" {
-		r.Links = append(r.Links, core.Link{From: t.Parent, To: t.ID, Source: "Konfiguration"})
+		r.Links = append(r.Links, core.Link{From: t.Parent, To: t.ID, Source: "Configured"})
 	}
 	return r
 }
@@ -57,13 +57,13 @@ func checkService(ctx context.Context, t core.Target) core.Device {
 		d.Model = fmt.Sprintf("%s · Port %d", d.Source, t.Port)
 	}
 	d.Status = "down"
-	d.Message = "Keine Antwort innerhalb des Zeitlimits"
+	d.Message = "Request timed out"
 	start := time.Now()
 	switch t.Protocol {
 	case "tcp":
 		c, err := (&net.Dialer{}).DialContext(ctx, "tcp", hostPort)
 		if err != nil {
-			d.Message = "TCP-Verbindung fehlgeschlagen"
+			d.Message = "TCP connection failed"
 			return d
 		}
 		d.Latency = milliseconds(time.Since(start))
@@ -77,7 +77,7 @@ func checkService(ctx context.Context, t core.Target) core.Device {
 		req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri.String(), nil)
 		if err != nil {
 			d.Status = "unknown"
-			d.Message = "HTTP-Ziel ungültig"
+			d.Message = "Invalid HTTP target"
 			return d
 		}
 		req.Header.Set("User-Agent", "SteadyNet/0.1")
@@ -85,28 +85,28 @@ func checkService(ctx context.Context, t core.Target) core.Device {
 		client := &http.Client{Transport: transport, Timeout: 5 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 		res, err := client.Do(req)
 		if err != nil {
-			d.Message = "HTTP-Verbindung fehlgeschlagen"
+			d.Message = "HTTP connection failed"
 			var certErr *tls.CertificateVerificationError
 			if errors.As(err, &certErr) {
-				d.Message = "TLS-Zertifikat konnte nicht geprüft werden"
+				d.Message = "TLS certificate verification failed"
 			}
 			return d
 		}
 		d.Latency = milliseconds(time.Since(start))
 		d.LastSeen = time.Now().Unix()
 		_ = res.Body.Close()
-		d.Details = append(d.Details, core.Detail{Label: "HTTP-Status", Value: strconv.Itoa(res.StatusCode)}, core.Detail{Label: "Pfad", Value: t.Path})
+		d.Details = append(d.Details, core.Detail{Label: "HTTP status", Value: strconv.Itoa(res.StatusCode)}, core.Detail{Label: "Path", Value: t.Path})
 		if res.TLS != nil && len(res.TLS.PeerCertificates) > 0 {
-			d.Details = append(d.Details, core.Detail{Label: "Zertifikat gültig bis", Value: res.TLS.PeerCertificates[0].NotAfter.UTC().Format("02.01.2006 15:04 UTC")})
+			d.Details = append(d.Details, core.Detail{Label: "Certificate expires", Value: res.TLS.PeerCertificates[0].NotAfter.UTC().Format("02 Jan 2006 15:04 UTC")})
 		}
 		if res.StatusCode < 200 || res.StatusCode >= 400 {
-			d.Message = fmt.Sprintf("HTTP-Status %d", res.StatusCode)
+			d.Message = fmt.Sprintf("HTTP status %d", res.StatusCode)
 			return d
 		}
 	case "icmp":
 		addresses, err := net.DefaultResolver.LookupIPAddr(ctx, t.Host)
 		if err != nil || len(addresses) == 0 {
-			d.Message = "Namensauflösung fehlgeschlagen"
+			d.Message = "DNS lookup failed"
 			return d
 		}
 		p := probing.New(t.Host)
@@ -120,23 +120,23 @@ func checkService(ctx context.Context, t core.Target) core.Device {
 		if err = p.RunWithContext(ctx); err != nil {
 			if errors.Is(err, os.ErrPermission) || errors.Is(err, os.ErrInvalid) {
 				d.Status = "unknown"
-				d.Message = "ICMP ist auf diesem System nicht freigegeben"
+				d.Message = "This system does not allow ICMP echo requests"
 			}
 			return d
 		}
 		s := p.Statistics()
 		d.Sent = s.PacketsSent
 		d.Received = s.PacketsRecv
-		d.Details = append(d.Details, core.Detail{Label: "Paketverlust", Value: fmt.Sprintf("%.1f %%", s.PacketLoss)}, core.Detail{Label: "RTT-Streuung", Value: fmt.Sprintf("%.2f ms", *milliseconds(s.StdDevRtt))})
+		d.Details = append(d.Details, core.Detail{Label: "Packet loss", Value: fmt.Sprintf("%.1f %%", s.PacketLoss)}, core.Detail{Label: "RTT standard deviation", Value: fmt.Sprintf("%.2f ms", *milliseconds(s.StdDevRtt))})
 		if s.PacketsSent > 0 {
-			addSensor(&d, core.Sensor{ID: "network/loss", Name: "Paketverlust", Category: "network", Source: "ICMP", Unit: "%", Value: value(s.PacketLoss)})
+			addSensor(&d, core.Sensor{ID: "network/loss", Name: "Packet loss", Category: "network", Source: "ICMP", Unit: "%", Value: value(s.PacketLoss)})
 		}
 		if len(s.Rtts) > 1 {
 			jitter := time.Duration(0)
 			for i, rtt := range s.Rtts[1:] {
 				jitter += (rtt - s.Rtts[i]).Abs()
 			}
-			addSensor(&d, core.Sensor{ID: "network/jitter", Name: "RTT-Jitter", Category: "network", Source: "ICMP", Unit: "ms", Value: milliseconds(jitter / time.Duration(len(s.Rtts)-1)), Note: "Mittlere absolute Differenz aufeinanderfolgender RTTs"})
+			addSensor(&d, core.Sensor{ID: "network/jitter", Name: "RTT jitter", Category: "network", Source: "ICMP", Unit: "ms", Value: milliseconds(jitter / time.Duration(len(s.Rtts)-1)), Note: "Mean absolute difference between consecutive round-trip times"})
 		}
 		if s.PacketsRecv == 0 {
 			return d

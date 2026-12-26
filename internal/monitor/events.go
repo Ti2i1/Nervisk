@@ -56,14 +56,14 @@ func (e *Engine) Journal(ctx context.Context, mode, kind string, severity int, s
 
 func demoEvents(now int64, kind string, severity int, search string) []core.Event {
 	events := []core.Event{
-		{Source: "192.0.2.12", Kind: "syslog", Severity: 4, Topic: "local7 · IF", Message: "Gi1/0/3 · Auslastung über dem Grenzwert", Count: 5},
-		{Source: "192.0.2.10", Kind: "trap", Severity: 6, Topic: "SNMP v2c", Message: "Verbindung hergestellt · ifIndex 4 · .1.3.6.1.6.3.1.1.5.4", Count: 1},
-		{Source: "192.0.2.10", Kind: "trap", Severity: 3, Topic: "SNMP v2c", Message: "Verbindung getrennt · ifIndex 4 · .1.3.6.1.6.3.1.1.5.3", Count: 1},
-		{Source: "192.0.2.14", Kind: "syslog", Severity: 6, Topic: "daemon · backup", Message: "Sicherung abgeschlossen", Count: 1},
-		{Source: "192.0.2.11", Kind: "syslog", Severity: 5, Topic: "local6 · HA", Message: "Status der Standby-Einheit synchronisiert", Count: 1},
-		{Source: "198.51.100.17", Kind: "syslog", Severity: 3, Topic: "local7 · AP", Message: "Keine Antwort vom Access Point am Uplink", Count: 3},
-		{Source: "198.51.100.13", Kind: "trap", Severity: 4, Topic: "SNMP v2c", Message: "Kaltstart · .1.3.6.1.6.3.1.1.5.1", Count: 1},
-		{Source: "192.0.2.15", Kind: "syslog", Severity: 7, Topic: "daemon · radio", Message: "Neue Kanalbelegung berechnet", Count: 1},
+		{Source: "192.0.2.12", Kind: "syslog", Severity: 4, Topic: "local7 · IF", Message: "Gi1/0/3 · Utilization above threshold", Count: 5},
+		{Source: "192.0.2.10", Kind: "trap", Severity: 6, Topic: "SNMP v2c", Message: "Link up · ifIndex 4 · .1.3.6.1.6.3.1.1.5.4", Count: 1},
+		{Source: "192.0.2.10", Kind: "trap", Severity: 3, Topic: "SNMP v2c", Message: "Link down · ifIndex 4 · .1.3.6.1.6.3.1.1.5.3", Count: 1},
+		{Source: "192.0.2.14", Kind: "syslog", Severity: 6, Topic: "daemon · backup", Message: "Backup complete", Count: 1},
+		{Source: "192.0.2.11", Kind: "syslog", Severity: 5, Topic: "local6 · HA", Message: "Standby unit synchronized", Count: 1},
+		{Source: "198.51.100.17", Kind: "syslog", Severity: 3, Topic: "local7 · AP", Message: "No response from the access point on the uplink", Count: 3},
+		{Source: "198.51.100.13", Kind: "trap", Severity: 4, Topic: "SNMP v2c", Message: "Cold start · .1.3.6.1.6.3.1.1.5.1", Count: 1},
+		{Source: "192.0.2.15", Kind: "syslog", Severity: 7, Topic: "daemon · radio", Message: "Channel assignment updated", Count: 1},
 	}
 	items := []core.Event{}
 	for i, ev := range events {

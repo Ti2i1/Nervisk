@@ -1,11 +1,33 @@
-# An SteadyNet mitarbeiten
+# Contributing to SteadyNet
 
-Jede Änderung erhält einen eigenen Branch und einen klar begrenzten Testfall. Änderungen an Schnittstellen werden gemeinsam mit dem Go-Typ, dem Desktop-Adapter, dem HTTP-Adapter und den TypeScript-Typen eingereicht. Die Arbeitsliste in STATUS.md dient als Übergabe. Offene Punkte und konkrete Prüfergebnisse gehören in die Beschreibung des Pull Requests.
+Create a focused branch and describe the user-visible change, the checks you ran and any remaining limitations. See [Project status](STATUS.md) for current priorities.
 
-- Go-Code mit `gofmt` formatieren. `go test -race ./...` und `go vet ./...` nach dem UI-Build ausführen.
-- Im Frontend `npm run check` und `npm run build` ausführen. `tests/ui.py` prüft die wichtigsten Bedienabläufe ohne externe Ziele.
-- Netzwerkprotokolle ausschließlich gegen lokale oder ausdrücklich freigegebene Geräte testen. Testdaten verwenden Dokumentationsnetze oder Loopback. Keine privaten Mitschnitte, Zugangsdaten oder Betriebsdaten einchecken.
-- Für jede Datenbankänderung eine Migration sowie Neustart- und Kompatibilitätstests ergänzen.
-- Simulierte und gemessene Daten getrennt halten. Lücken, Zählerrücksetzungen und unbekannte Zustände dürfen keine fiktiven Werte erzeugen.
+## Development
 
-Für parallele Beiträge eignen sich getrennte Pakete unter `internal/collector`, `internal/storage` und `frontend/src`. Keine unbeaufsichtigten Änderungen an Gerätefirmware, Berechtigungen oder geschützten Branches. Veröffentlichungen erfordern einen erfolgreichen Build und einen nachvollziehbaren Review.
+- Format Go files with `gofmt`. Keep the native Wails bridge, loopback HTTP adapter and TypeScript types in sync with shared Go models.
+- Keep network collection separate from UI refresh. Preserve missing samples, counter resets and the boundary between live measurements and simulation.
+- Include migration, restart and compatibility coverage when changing SQLite storage.
+- Use synthetic packets, loopback and authorized networks for tests. Keep credentials, live captures, database files and build output out of source control.
+
+## Verification
+
+Build the [frontend and service](README.md#build-from-source) before running the checks from the repository root.
+
+```sh
+npm --prefix frontend run check
+npm --prefix frontend run build
+go test ./...
+go vet ./...
+go test -race ./...
+```
+
+The race detector needs a supported CGO toolchain. Install Playwright in a Python virtual environment for browser tests.
+
+```sh
+python -m pip install playwright
+python -m playwright install chromium
+python tests/ui.py
+python tests/receivers.py
+```
+
+Set `CHROMIUM_PATH` to an existing Chromium-based browser to use it instead. The tests use isolated data directories and loopback targets. Review changes and verify the corresponding builds before distributing packages.

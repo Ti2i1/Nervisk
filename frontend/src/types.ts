@@ -1,5 +1,5 @@
 export type Mode='live'|'demo'
-export type Page='neighbors'|'events'|'flows'|'health'|'overview'|'devices'|'traffic'|'map'|'alarms'|'audit'|'settings'
+export type Page='watch'|'neighbors'|'events'|'flows'|'health'|'overview'|'devices'|'traffic'|'map'|'alarms'|'audit'|'settings'
 export type Status='up'|'warning'|'down'|'unknown'|'disabled'
 export interface Point{ time:number;rx:number;tx:number;valid:boolean }
 export interface Port extends Point{fcsErrors?:number;
@@ -16,7 +16,52 @@ export interface Alarm{
  id:number;device:string;port:string;rule:string;severity:'critical'|'warning';message:string;
  opened:number;acked:number;closed:number
 }
-export interface Snapshot{neighbors?:Link[];windows:Maintenance[];mode:Mode;time:number;interval:number;devices:Device[];links:Link[];alarms:Alarm[]}
+export interface Snapshot{watch:WatchState;neighbors?:Link[];windows:Maintenance[];mode:Mode;time:number;interval:number;devices:Device[];links:Link[];alarms:Alarm[]}
+
+export interface WatchConfig {
+ network: string
+ interval: number
+ internet: boolean
+}
+export interface LAN {
+ id: string
+ name: string
+ prefix: string
+ address: string
+ gateway: string
+}
+export interface Peer {
+ network: string
+ address: string
+ mac: string
+ status: Status | 'cached'
+ lastSeen: number
+ latency: number
+ misses: number
+}
+export interface Check {
+ status: Status
+ detail: string
+ time: number
+ latency: number
+}
+export interface WatchState {
+ config: WatchConfig
+ networks: LAN[]
+ peers: Peer[]
+ gateway: Check
+ dns: Check
+ internet: Check
+ history: Check[]
+ checking: boolean
+ scanning: boolean
+ done: number
+ total: number
+ lastScan: number
+ nextScan: number
+ nextTest: number
+ notice: string
+}
 export interface Series{start:number;end:number;step:number;points:Point[]}
 export interface Audit{time:number;action:string;subject:string;value:number}
 export type PortRow={device:Device;port:Port}

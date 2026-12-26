@@ -31,7 +31,7 @@ func (n *network) rebuildLinks() {
 		add(d.Name, d.ID)
 		add(d.Address, d.ID)
 		for _, detail := range d.Details {
-			if detail.Label == "Systemname" {
+			if detail.Label == "System name" {
 				add(detail.Value, d.ID)
 			}
 		}
@@ -40,7 +40,7 @@ func (n *network) rebuildLinks() {
 	seen := map[[2]string]bool{}
 	for _, d := range n.state.Devices {
 		for _, link := range n.links[d.ID] {
-			if link.Source != "Konfiguration" {
+			if link.Source != "Configured" {
 				if link.Name == "" {
 					link.Name = link.To
 				}

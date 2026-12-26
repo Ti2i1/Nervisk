@@ -35,9 +35,17 @@ func writeSensors(tx *sql.Tx, d core.Device, ts int64) error {
 
 // Reaggregate sums and sample counts so bins with gaps are not overweighted.
 func (s *Store) SensorHistory(ctx context.Context, id, metric, unit string, out *core.Trend) error {
+	// Older releases used localized unit names as part of the bin key.
+	previousUnit := unit
+	switch unit {
+	case "rpm":
+		previousUnit = "U/min"
+	case "% RH":
+		previousUnit = "% rF"
+	}
 	rows, err := s.db.QueryContext(ctx, `SELECT bucket / ? * ?,min(low),max(high),sum(total)/sum(n),sum(n)
- FROM sensor_bins WHERE device=? AND sensor=? AND unit=? AND bucket BETWEEN ? AND ?
- GROUP BY 1 ORDER BY 1`, out.Step, out.Step, id, metric, unit, out.Start, out.End)
+ FROM sensor_bins WHERE device=? AND sensor=? AND unit IN (?,?) AND bucket BETWEEN ? AND ?
+ GROUP BY 1 ORDER BY 1`, out.Step, out.Step, id, metric, unit, previousUnit, out.Start, out.End)
 	if err != nil {
 		return err
 	}

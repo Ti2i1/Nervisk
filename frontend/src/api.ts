@@ -1,6 +1,8 @@
-import type { Trend, Journal, FlowReport, Snapshot,Mode,Audit,Series,Enrollment,Report,Maintenance } from './types'
+import type { Trend, Journal, FlowReport, Snapshot,Mode,Audit,Series,Enrollment,Report,Maintenance,WatchConfig } from './types'
 
 interface Bridge{
+ ConfigureWatch:(mode:Mode,config:WatchConfig)=>Promise<void>
+ CheckNow:(mode:Mode)=>Promise<void>
  Trend:(mode:Mode,device:string,metric:string,hours:number)=>Promise<Trend>
  Journal:(mode:Mode,kind:string,severity:number,search:string)=>Promise<Journal>
  Flows:(mode:Mode,minutes:number,exporter:string)=>Promise<FlowReport>
@@ -28,11 +30,13 @@ async function request<T>(route:string,parameters:Record<string,unknown>,post=fa
  if(post){init.body=JSON.stringify(parameters);headers['Content-Type']='application/json'}
  else route+='?'+new URLSearchParams(Object.entries(parameters).map(([k,v])=>[k,String(v)]))
  const response=await fetch('/api/v1/'+route,init)
- if(response.status===401)throw new Error('Öffne den vollständigen Link aus dem SteadyNet-Terminal.')
- if(!response.ok)throw new Error((await response.json().catch(()=>({}))).error||'Der lokale Dienst antwortet nicht.')
+ if(response.status===401)throw new Error('Open the full link printed by the SteadyNet service.')
+ if(!response.ok)throw new Error((await response.json().catch(()=>({}))).error||'The local service is not responding.')
  return response.json()
 }
 export const api={
+ configureWatch:(mode:Mode,config:WatchConfig)=>bridge()?.ConfigureWatch(mode,config)??request<void>('watch',{mode,config},true),
+ checkNow:(mode:Mode)=>bridge()?.CheckNow(mode)??request<void>('watch/check',{mode},true),
  trend:(mode:Mode,device:string,metric:string,hours:number)=>bridge()?.Trend(mode,device,metric,hours)??request<Trend>('trend',{mode,device,metric,hours}),
  journal:(mode:Mode,kind:string,severity:number,search:string)=>bridge()?.Journal(mode,kind,severity,search)??request<Journal>('events',{mode,kind,severity,search}),
  flows:(mode:Mode,minutes:number,exporter:string)=>bridge()?.Flows(mode,minutes,exporter)??request<FlowReport>('flows',{mode,minutes,exporter}),

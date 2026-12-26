@@ -12,7 +12,7 @@ func TestInstrumentHistoryAndState(t *testing.T) {
 	now := time.Now().Truncate(30 * time.Minute)
 	measure := func(off int, status string, reading float64) {
 		at := now.Add(time.Duration(off) * time.Second)
-		d := core.Device{ID: "switch", Status: "up", LastSeen: at.Unix(), Sensors: []core.Sensor{{ID: "entity/3", Unit: "°C", Value: &reading, Status: status, Name: "Optik"}}}
+		d := core.Device{ID: "switch", Status: "up", LastSeen: at.Unix(), Sensors: []core.Sensor{{ID: "entity/3", Unit: "°C", Value: &reading, Status: status, Name: "Optics"}}}
 		if err := e.Apply(core.Reading{Device: d}, at, time.Minute); err != nil {
 			t.Fatal(err)
 		}

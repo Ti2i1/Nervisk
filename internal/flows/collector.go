@@ -187,7 +187,7 @@ func (s summary[K]) top(label func(K) string) []Row {
 func protocol(n uint8) string {
 	switch n {
 	case 0:
-		return "Unbekannt"
+		return "Unknown"
 	case 1:
 		return "ICMP"
 	case 6:

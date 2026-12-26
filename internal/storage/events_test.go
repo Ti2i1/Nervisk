@@ -75,3 +75,23 @@ func TestJournalLimit(t *testing.T) {
 		t.Fatal("limit/order", err, len(rows))
 	}
 }
+
+func TestHistoricalTrapSearch(t *testing.T) {
+	db, err := Open(":memory:")
+	must(t, err)
+	defer db.Close()
+	trap := core.Event{Time: 300, Kind: "trap", Message: "Verbindung getrennt · ifIndex 7 · .1.3.6.1.6.3.1.1.5.3"}
+	syslog := trap
+	syslog.Kind = "syslog"
+	must(t, db.AppendEvents([]core.Event{trap, syslog}))
+	rows, err := db.Events(t.Context(), "", 7, "link down")
+	must(t, err)
+	if len(rows) != 1 || rows[0].Kind != "trap" || rows[0].Message != "Link down · ifIndex 7 · .1.3.6.1.6.3.1.1.5.3" {
+		t.Fatal(rows)
+	}
+	rows, err = db.Events(t.Context(), "syslog", 7, "getrennt")
+	must(t, err)
+	if len(rows) != 1 || rows[0].Message != syslog.Message {
+		t.Fatal(rows)
+	}
+}

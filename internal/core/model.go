@@ -140,6 +140,7 @@ type Alarm struct {
 	Closed   int64  `json:"closed"`
 }
 type State struct {
+	Watch     WatchState    `json:"watch"`
 	Neighbors []Link        `json:"neighbors,omitempty"`
 	Windows   []Maintenance `json:"windows"`
 	Mode      string        `json:"mode"`
@@ -169,7 +170,7 @@ func Evaluate(d Device) []Decision {
 		return out
 	}
 	out = append(out, Decision{
-		Alarm:  Alarm{Device: d.ID, Rule: "availability", Severity: "critical", Message: "Gerät oder Dienst nicht erreichbar"},
+		Alarm:  Alarm{Device: d.ID, Rule: "availability", Severity: "critical", Message: "Device or service unreachable"},
 		Breach: d.Status == "down", Clear: d.Status != "down",
 	})
 	if d.Status == "down" {
@@ -179,7 +180,7 @@ func Evaluate(d Device) []Decision {
 		if s.Status == "unknown" || s.Status == "" {
 			continue
 		}
-		for _, level := range []struct{ state, severity, label string }{{"down", "critical", "Hardwarefehler"}, {"warning", "warning", "Hardwarewarnung"}} {
+		for _, level := range []struct{ state, severity, label string }{{"down", "critical", "Hardware failure"}, {"warning", "warning", "Hardware warning"}} {
 			out = append(out, Decision{Alarm: Alarm{Device: d.ID, Rule: "sensor:" + level.state + ":" + s.ID, Severity: level.severity, Message: s.Name + " · " + level.label}, Breach: s.Status == level.state, Clear: s.Status != level.state})
 		}
 	}
@@ -188,14 +189,14 @@ func Evaluate(d Device) []Decision {
 			continue
 		}
 		out = append(out, Decision{
-			Alarm:  Alarm{Device: d.ID, Port: p.ID, Rule: "link", Severity: "critical", Message: fmt.Sprintf("%s · Verbindung ausgefallen", p.Name)},
+			Alarm:  Alarm{Device: d.ID, Port: p.ID, Rule: "link", Severity: "critical", Message: fmt.Sprintf("%s · Link down", p.Name)},
 			Breach: p.Status == "down", Clear: p.Status != "down",
 		})
 		if p.Speed == 0 || !p.Valid || p.Status != "up" {
 			continue
 		}
 		out = append(out, Decision{
-			Alarm:  Alarm{Device: d.ID, Port: p.ID, Rule: "usage", Severity: "warning", Message: fmt.Sprintf("%s · Auslastung über %d %%", p.Name, p.Threshold)},
+			Alarm:  Alarm{Device: d.ID, Port: p.ID, Rule: "usage", Severity: "warning", Message: fmt.Sprintf("%s · Utilization reached %d%%", p.Name, p.Threshold)},
 			Breach: p.Usage() >= float64(p.Threshold), Clear: p.Usage() < float64(p.Threshold-3),
 		})
 	}

@@ -31,6 +31,14 @@ type Bridge struct {
 	registry *monitor.Registry
 }
 
+func (b *Bridge) ConfigureWatch(mode string, config core.WatchConfig) error {
+	return b.engine.ConfigureWatch(mode, config)
+}
+
+func (b *Bridge) CheckNow(mode string) error {
+	return b.engine.CheckNow(mode)
+}
+
 func (b *Bridge) Trend(mode, device, metric string, hours int) (core.Trend, error) {
 	return b.engine.Trend(b.ctx, mode, device, metric, hours)
 }
@@ -58,7 +66,7 @@ func (b *Bridge) SetLimit(mode, port string, value int) error {
 }
 func (b *Bridge) Audit(mode string) ([]storage.AuditEntry, error) { return b.engine.Audit(mode) }
 func (b *Bridge) SaveCSV(content string) (bool, error) {
-	path, err := wr.SaveFileDialog(b.ctx, wr.SaveDialogOptions{Title: "Messwerte exportieren", DefaultFilename: "SteadyNet.csv", Filters: []wr.FileFilter{{DisplayName: "CSV", Pattern: "*.csv"}}})
+	path, err := wr.SaveFileDialog(b.ctx, wr.SaveDialogOptions{Title: "Export readings", DefaultFilename: "SteadyNet.csv", Filters: []wr.FileFilter{{DisplayName: "CSV", Pattern: "*.csv"}}})
 	if err != nil || path == "" {
 		return false, err
 	}

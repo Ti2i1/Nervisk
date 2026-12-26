@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/Ti2i1/SteadyNet/internal/core"
 	_ "modernc.org/sqlite"
@@ -15,7 +16,7 @@ import (
 
 type Store struct{ db *sql.DB }
 
-var ErrNotFound = errors.New("Eintrag nicht gefunden")
+var ErrNotFound = errors.New("Record not found")
 
 func Open(path string) (*Store, error) {
 	if path != ":memory:" {
@@ -51,10 +52,10 @@ func migrate(db *sql.DB) error {
 	if err := db.QueryRow("PRAGMA user_version").Scan(&version); err != nil {
 		return err
 	}
-	if version > 5 {
+	if version > 6 {
 		return fmt.Errorf("unsupported schema version %d", version)
 	}
-	if version == 5 {
+	if version == 6 {
 		return nil
 	}
 	_, err := db.Exec(`BEGIN IMMEDIATE;
@@ -97,7 +98,12 @@ func migrate(db *sql.DB) error {
  PRIMARY KEY (device,sensor,unit,bucket)
  ) WITHOUT ROWID;
  CREATE INDEX IF NOT EXISTS sensor_time ON sensor_bins(bucket);
- PRAGMA user_version=5; COMMIT;`)
+ CREATE TABLE IF NOT EXISTS watch_config (
+   id INTEGER PRIMARY KEY CHECK(id=1), network TEXT NOT NULL,
+   interval INTEGER NOT NULL CHECK(interval IN (60,300,900)),
+   internet INTEGER NOT NULL CHECK(internet IN (0,1))
+ );
+ PRAGMA user_version=6; COMMIT;`)
 	return err
 }
 func (s *Store) Close() error { return s.db.Close() }
@@ -213,7 +219,7 @@ func (s *Store) Prune(before, alarmBefore int64) error {
 }
 func (s *Store) History(ctx context.Context, port string, start, end, step int64) ([]core.Point, error) {
 	if step < 1 || start >= end {
-		return nil, errors.New("ungültiger Zeitraum")
+		return nil, errors.New("invalid time range")
 	}
 	rows, err := s.db.QueryContext(ctx, `SELECT max(ts),avg(rx),avg(tx) FROM samples WHERE port=? AND ts>=? AND ts<=? GROUP BY (ts-?)/? ORDER BY max(ts)`, port, start, end, start, step)
 	if err != nil {
@@ -246,10 +252,37 @@ func (s *Store) Alarms(mode string) ([]core.Alarm, error) {
 		if err = rows.Scan(&a.ID, &a.Device, &a.Port, &a.Rule, &a.Severity, &a.Message, &a.Opened, &a.Acked, &a.Closed); err != nil {
 			return nil, err
 		}
+		a.Message = alarmMessage(a)
 		out = append(out, a)
 	}
 	return out, rows.Err()
 }
+
+// Keep the original incident and threshold, including any device-provided name.
+func alarmMessage(a core.Alarm) string {
+	if a.Rule == "availability" && a.Message == "Gerät oder Dienst nicht erreichbar" {
+		return "Device or service unreachable"
+	}
+	separator := " · "
+	i := strings.LastIndex(a.Message, separator)
+	if i < 0 {
+		return a.Message
+	}
+	name, text := a.Message[:i+len(separator)], a.Message[i+len(separator):]
+	switch {
+	case a.Rule == "link" && text == "Verbindung ausgefallen":
+		return name + "Link down"
+	case a.Rule == "usage" && strings.HasPrefix(text, "Auslastung über "):
+		return name + "Utilization reached " + strings.TrimSuffix(strings.TrimPrefix(text, "Auslastung über "), " %") + "%"
+	case strings.HasPrefix(a.Rule, "sensor:") && text == "Hardwarefehler":
+		return name + "Hardware failure"
+	case strings.HasPrefix(a.Rule, "sensor:") && text == "Hardwarewarnung":
+		return name + "Hardware warning"
+	default:
+		return a.Message
+	}
+}
+
 func (s *Store) Ack(mode string, id, now int64) error {
 	tx, err := s.db.Begin()
 	if err != nil {

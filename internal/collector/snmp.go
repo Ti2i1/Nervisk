@@ -140,14 +140,14 @@ func readSNMP(ctx context.Context, t core.Target, s core.Secret) core.Reading {
 	r := core.Reading{Device: d, Counters: map[string]core.Counter{}}
 	c := session(ctx, t, s)
 	if err := c.Connect(); err != nil {
-		r.Device.Message = "SNMP-Verbindung fehlgeschlagen"
+		r.Device.Message = "SNMP connection failed"
 		return r
 	}
 	defer c.Close()
 	start := time.Now()
 	packet, err := c.Get([]string{system + ".1.0", system + ".2.0", system + ".3.0", system + ".5.0"})
 	if err != nil || packet == nil || packet.PDUType != snmp.GetResponse || packet.Error != snmp.NoError || len(packet.Variables) != 4 {
-		r.Device.Message = "SNMP-Abfrage fehlgeschlagen. Ziel, Berechtigungen und Version prüfen."
+		r.Device.Message = "SNMP query failed. Check the target, permissions and SNMP version."
 		return r
 	}
 	d.Latency = milliseconds(time.Since(start))
@@ -156,7 +156,7 @@ func readSNMP(ctx context.Context, t core.Target, s core.Secret) core.Reading {
 	desc, object, sysName := textValue(packet.Variables[0]), textValue(packet.Variables[1]), textValue(packet.Variables[3])
 	ticks, ok := number(packet.Variables[2])
 	if !ok && desc == "" && object == "" && sysName == "" {
-		r.Device.Message = "Kein Zugriff auf System-MIB"
+		r.Device.Message = "Unable to read the system MIB"
 		return r
 	}
 	d.Uptime = ticks / 100
@@ -167,23 +167,23 @@ func readSNMP(ctx context.Context, t core.Target, s core.Secret) core.Reading {
 			d.Details = append(d.Details, core.Detail{Label: label, Value: value})
 		}
 	}
-	add("Systemname", sysName)
+	add("System name", sysName)
 	add("sysObjectID", object)
 	// Standard port telemetry always takes precedence over optional profiles.
 	base, ext := table{}, table{}
 	err = walk(ctx, c, ifEntry, 24*512, func(p snmp.SnmpPDU) { base.put(ifEntry, p) })
 	if err != nil {
-		d.Message = "IF-MIB unvollständig"
+		d.Message = "Incomplete IF-MIB data"
 	}
 	if c.Version != snmp.Version1 {
 		if err := walk(ctx, c, ifXEntry, 20*512, func(p snmp.SnmpPDU) { ext.put(ifXEntry, p) }); err != nil {
-			d.Message = "Erweiterte IF-MIB unvollständig"
+			d.Message = "Incomplete extended IF-MIB data"
 		}
 	}
 	at := time.Now()
 	d.Ports, r.Counters = interfaces(t.ID, base, ext, at)
 	if len(d.Ports) == 0 {
-		d.Message = "Keine lesbaren Schnittstellen"
+		d.Message = "No readable interfaces"
 	}
 	parts := table{}
 	_ = walk(ctx, c, entity, 4096, func(p snmp.SnmpPDU) { parts.put(entity, p) })
@@ -199,7 +199,7 @@ func readSNMP(ctx context.Context, t core.Target, s core.Secret) core.Reading {
 		if vendor := textValue(row[12]); vendor != "" {
 			d.Vendor = vendor
 		}
-		add("Seriennummer", textValue(row[11]))
+		add("Serial number", textValue(row[11]))
 		add("Hardware", textValue(row[8]))
 		add("Firmware", textValue(row[9]))
 		add("Software", textValue(row[10]))

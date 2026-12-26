@@ -24,13 +24,13 @@ func ReceiverFlags(fs *flag.FlagSet) *Receivers {
 }
 func (a *App) StartReceivers(r *Receivers) error {
 	if r.sources != "" && r.syslog == "" && r.traps == "" {
-		return errors.New("Ereignisempfänger fehlt")
+		return errors.New("specify a syslog or trap receiver for the event sources")
 	}
 	community := ""
 	if r.traps != "" {
 		community = os.Getenv("STEADYNET_TRAP_COMMUNITY")
 		if len(community) == 0 || len(community) > 255 {
-			return errors.New("STEADYNET_TRAP_COMMUNITY fehlt oder ist zu lang")
+			return errors.New("STEADYNET_TRAP_COMMUNITY is missing or exceeds 255 bytes")
 		}
 	}
 	// Validate every socket before accepting any traffic.
@@ -44,12 +44,12 @@ func (a *App) StartReceivers(r *Receivers) error {
 	if r.flows != "" || r.exporters != "" {
 		l, err := ingest.Listen(r.flows, r.exporters)
 		if err != nil {
-			return fmt.Errorf("Flow-Empfänger: %w", err)
+			return fmt.Errorf("flow receiver: %w", err)
 		}
 		listeners = append(listeners, l)
 		start = append(start, func() {
 			if err := a.Engine.FlowCollector.Serve(a.ctx, l); err != nil {
-				log.Printf("Flow-Empfänger beendet: %v", err)
+				log.Printf("Flow receiver stopped: %v", err)
 			}
 		})
 	}
@@ -63,12 +63,12 @@ func (a *App) StartReceivers(r *Receivers) error {
 		}
 		l, err := ingest.Listen(cfg.bind, r.sources)
 		if err != nil {
-			return fmt.Errorf("%s-Empfänger: %w", cfg.name, err)
+			return fmt.Errorf("%s receiver: %w", cfg.name, err)
 		}
 		listeners = append(listeners, l)
 		start = append(start, func() {
 			if err := cfg.receiver.Serve(a.ctx, l, cfg.decode, a.store.AppendEvents); err != nil {
-				log.Printf("%s-Empfänger beendet: %v", cfg.name, err)
+				log.Printf("%s receiver stopped: %v", cfg.name, err)
 			}
 		})
 	}

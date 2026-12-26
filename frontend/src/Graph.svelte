@@ -59,7 +59,7 @@
 </script>
 
 <div class="graph" bind:clientWidth={width} bind:clientHeight={height}>
- <svg role="img" aria-label="Traffic in {scale.label}, von {clock(series.start)} bis {clock(series.end)}. Ziehen zum Vergrößern." width="100%" height="100%"
+ <svg role="img" aria-label="Traffic in {scale.label} from {clock(series.start)} to {clock(series.end)}. Drag to zoom in." width="100%" height="100%"
   onpointerdown={start} onpointermove={e=>pointer=localX(e)} onpointerleave={()=>{if(anchor===null)pointer=null}} onpointerup={end} onpointercancel={()=>{anchor=pointer=null}}>
   <defs>
    {#each ['rx','tx'] as key}
@@ -72,10 +72,11 @@
   {#each [4,3,2,1,0] as i}
    {const val=$derived(scale.top*i/4)}
    <line x1={plot.left} y1={y(val)} x2={width-14} y2={y(val)} stroke="var(--grid)" stroke-dasharray={i?'3 4':'none'}/>
-   <text x={plot.left-10} y={y(val)+4} text-anchor="end">{String(+((val/scale.base).toFixed(2))).replace('.',',')}</text>
+   <text x={plot.left-10} y={y(val)+4} text-anchor="end">{String(+((val/scale.base).toFixed(2)))}</text>
   {/each}
   {#each Array(n+1) as _,i}
    {const time=$derived(series.start+i*span/n)}
+   <line x1={x(time)} x2={x(time)} y1={plot.top} y2={y(0)} stroke="var(--grid)" stroke-dasharray="2 3"/>
    <text x={x(time)} y={height-5} text-anchor={i===0?'start':i===n?'end':'middle'}>{span>=172800?date(time):clock(time,span<600)}</text>
   {/each}
   {#each (['rx','tx'] as const) as key}
@@ -96,7 +97,7 @@
   {/each}
   {#if threshold>0}
    <line x1={plot.left} x2={width-14} y1={y(threshold)} y2={y(threshold)} stroke="var(--amber)" stroke-dasharray="6 4"/>
-   <text style="fill:var(--amber)" x={plot.left+4} y={y(threshold)-5}>Grenze · {rate(threshold)}</text>
+   <text style="fill:var(--amber)" x={plot.left+4} y={y(threshold)-5}>Threshold · {rate(threshold)}</text>
   {/if}
   {#if anchor!==null&&pointer!==null}
    <rect x={Math.min(anchor,pointer)} y={plot.top} width={Math.abs(pointer-anchor)} height={plot.h} fill="var(--cyan)" opacity=".14"/>
@@ -107,7 +108,7 @@
   {/if}
  </svg>
  <span class="unit">{scale.label}</span>
- {#if !data.length}<div class="nodata">Keine Messwerte im Zeitraum</div>{/if}
+ {#if !data.length}<div class="nodata">No readings in this time range</div>{/if}
  {#if hovered&&anchor===null}
  <div class="tooltip" style:left={Math.max(0,Math.min(width-168,x(hovered.time)+(x(hovered.time)>width/2?-175:13)))+'px'}>
   <b>{date(hovered.time)} · {clock(hovered.time)}</b>
@@ -121,7 +122,7 @@
 svg{display:block;cursor:crosshair;overflow:visible}
 text,.unit{font-size:11px;fill:var(--muted);color:var(--muted);font-variant-numeric:tabular-nums}
 .unit{position:absolute;left:1px;top:-15px;font-size:10px}
-.tooltip{position:absolute;top:15px;padding:12px;width:160px;background:var(--elevated);border:1px solid var(--border-strong);border-radius:8px;box-shadow:var(--shadow);pointer-events:none;font-size:12px}
+.tooltip{position:absolute;top:15px;padding:12px;width:160px;background:var(--elevated);border:1px solid var(--border-strong);border-radius:3px;box-shadow:var(--shadow);pointer-events:none;font-size:12px}
 .tooltip div{display:flex;justify-content:space-between;margin-top:8px;font-variant-numeric:tabular-nums}
 .nodata{position:absolute;inset:30% 0 auto;text-align:center;background:var(--panel);padding:14px;color:var(--muted)}
 </style>

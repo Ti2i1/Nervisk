@@ -17,13 +17,13 @@ func (a *App) Import(path string) error {
 	defer f.Close()
 	info, err := f.Stat()
 	if err != nil || !info.Mode().IsRegular() || info.Size() > 8192 {
-		return fmt.Errorf("erwartet wird eine JSON-Datei mit maximal 8 KiB")
+		return fmt.Errorf("expected a JSON file of up to 8 KiB")
 	}
 	dec := json.NewDecoder(io.LimitReader(f, 8193))
 	dec.DisallowUnknownFields()
 	var t core.Target
 	if dec.Decode(&t) != nil || dec.Decode(new(any)) != io.EOF {
-		return fmt.Errorf("ungültige JSON-Zieldefinition")
+		return fmt.Errorf("invalid JSON target definition")
 	}
 	id, err := a.Registry.Import(t)
 	if err == nil {

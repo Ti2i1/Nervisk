@@ -49,7 +49,7 @@ func TestPhysicalSensorConversions(t *testing.T) {
 			t.Error("unexpected value", s)
 		}
 	}
-	if d.Sensors[5].Status != "down" || d.Sensors[6].Status != "unknown" || d.Sensors[8].Note != "Nein" {
+	if d.Sensors[5].Status != "down" || d.Sensors[6].Status != "unknown" || d.Sensors[8].Note != "No" {
 		t.Fatal("sensor states")
 	}
 }

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="184" viewBox="0 0 1120 184" role="img" aria-label="SteadyNet · Network monitoring for Windows and Linux">
+ <defs>
+  <linearGradient id="sky"><stop stop-color="#102d4b"/><stop offset="1" stop-color="#185b8c"/></linearGradient>
+  <pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M28 0H0V28" stroke="#92caed" stroke-opacity=".22" fill="none"/></pattern>
+ </defs>
+ <rect width="1120" height="184" rx="8" fill="url(#sky)"/>
+ <rect x="540" width="580" height="184" fill="url(#grid)"/>
+ <g transform="translate(40 44) scale(1.5)">
+  <rect width="64" height="64" rx="10" fill="#12385d" stroke="#497292"/>
+  <path d="M47 16H24a8 8 0 0 0 0 16h16a8 8 0 0 1 0 16H17" fill="none" stroke="#52e3c5" stroke-width="8" stroke-linecap="round"/>
+ </g>
+ <g font-family="Segoe UI,Arial,sans-serif">
+  <text x="159" y="91" fill="white" font-size="54" font-weight="700" letter-spacing="-2">Steady<tspan fill="#78ebce">Net</tspan></text>
+  <text x="162" y="125" font-size="18" fill="#d0e7f8">Network monitoring for Windows and Linux</text>
+ </g>
+ <g fill="none" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M550 135H598L632 108L666 121L709 39L754 82L780 70L821 110L865 92L892 57L938 70L980 40L1032 79H1090" stroke="#65dcbf" stroke-width="4"/>
+  <path d="M550 152H609L645 141L685 151L730 98L758 116L815 126L856 143L913 111L950 125L1002 85L1043 101H1090" stroke="#70bfff" stroke-width="3"/>
+  <circle cx="709" cy="39" r="6" fill="#ffb448" stroke="#163b60" stroke-width="2"/>
+ </g>
+</svg>

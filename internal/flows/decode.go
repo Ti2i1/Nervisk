@@ -15,7 +15,7 @@ import (
 
 const maxDatagram = 9216
 
-var errMessage = errors.New("ungültiges Flow-Datagramm")
+var errMessage = errors.New("invalid flow datagram")
 var be = binary.BigEndian
 
 type endpoints struct {

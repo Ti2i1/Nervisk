@@ -56,17 +56,17 @@
 </script>
 <section class={["panel map",{full}]}>
  <div class="panelhead">
-  <h2>{full?'Netzwerkkarte':'Topologie'}</h2>
+  <h2>{full?'Network map':'Topology'}</h2>
   {#if full}
    <div class="maptools">
-    <span class="muted">{links.length} Verbindungen</span>
-    <button class="iconbtn" aria-label="Verkleinern" disabled={zoom<=1} onclick={()=>zoom-=.25}><Minus size={16}/></button>
-    <span>{zoom*100} %</span>
-    <button class="iconbtn" aria-label="Vergrößern" disabled={zoom>=2.5} onclick={()=>zoom+=.25}><Plus size={16}/></button>
-    <button class="iconbtn" title="Layout zurücksetzen" aria-label="Layout zurücksetzen" onclick={()=>{custom={};zoom=1;localStorage.removeItem('sn.pos.'+snapshot.mode)}}><RotateCcw size={16}/></button>
+    <span class="muted">{links.length} links</span>
+    <button class="iconbtn" aria-label="Zoom out" disabled={zoom<=1} onclick={()=>zoom-=.25}><Minus size={16}/></button>
+    <span>{zoom*100}%</span>
+    <button class="iconbtn" aria-label="Zoom in" disabled={zoom>=2.5} onclick={()=>zoom+=.25}><Plus size={16}/></button>
+    <button class="iconbtn" title="Reset layout" aria-label="Reset layout" onclick={()=>{custom={};zoom=1;localStorage.removeItem('sn.pos.'+snapshot.mode)}}><RotateCcw size={16}/></button>
    </div>
   {:else}
-   <button class="iconbtn" title="Topologie öffnen" aria-label="Topologie öffnen" onclick={expand}><Maximize2 size={16}/></button>
+   <button class="iconbtn" title="Open topology" aria-label="Open topology" onclick={expand}><Maximize2 size={16}/></button>
   {/if}
  </div>
  <div class="viewport">
@@ -78,7 +78,7 @@
    </svg>
    {#each nodes as node (node.id)}
     <button class={["node",node.state,{hub:node.core}]} style:left={node.x+'%'} style:top={node.y+'%'}
-     title={node.device.name+' · '+node.device.address+' · '+status[node.state]} aria-label={node.device.name+' öffnen'}
+     title={node.device.name+' · '+node.device.address+' · '+status[node.state]} aria-label={'Open '+node.device.name}
      onpointerenter={()=>selected=node.id} onpointerleave={()=>selected=''}
      onpointerdown={e=>start(e,node.id,node.x,node.y)} onpointermove={move} onpointerup={finish}
      onpointercancel={finish} onclick={e=>{if(!moved||e.detail===0)openDevice(node.device)}}>
@@ -91,21 +91,21 @@
  </div>
  <div class="mapfooter">
   {#each ['up','warning','down'] as state}
-   <span><i class={'dot '+state}></i>{state==='up'?'Online':state==='down'?'Offline':'Warnung'}</span>
+   <span><i class={'dot '+state}></i>{state==='up'?'Online':state==='down'?'Offline':'Warning'}</span>
   {/each}
-  {#if full}<small class="muted">Geräte zum Verschieben ziehen</small>{/if}
+  {#if full}<small class="muted">Drag devices to move them</small>{/if}
  </div>
 </section>
 <style>
-.map{display:flex;flex-direction:column;min-height:360px;overflow:hidden}
+.map{display:flex;flex-direction:column;min-height:310px;overflow:hidden}
 .map.full{height:calc(100vh - 200px);min-height:520px}
 .viewport{flex:1;overflow:auto;position:relative;background:radial-gradient(ellipse at center,color-mix(in srgb,var(--cyan) 4%,transparent),transparent 74%),radial-gradient(var(--grid) .85px,transparent 1px);background-size:auto,16px 16px}
-.mapcanvas{position:absolute;inset:0;min-height:250px;min-width:330px}
+.mapcanvas{position:absolute;inset:0;min-height:250px;min-width:300px}
 .full .mapcanvas{min-width:720px;min-height:445px}
 .maptools,.mapfooter,.mapfooter span{display:flex;align-items:center;gap:7px}
 .maptools{font-size:12px}
 .maptools .muted{margin-right:14px}
-.mapfooter{justify-content:center;gap:19px;color:var(--secondary);font-size:11px;padding:13px;border-top:1px solid var(--border)}
+.mapfooter{justify-content:center;gap:19px;color:var(--secondary);font-size:11px;padding:7px;border-top:1px solid var(--border)}
 .mapfooter small{margin-left:auto;font-size:12px}
 .mapfooter .dot{width:7px;height:7px}
 line{stroke:var(--link);stroke-width:1.55}
@@ -113,10 +113,10 @@ line.down{stroke:var(--red);stroke-dasharray:4 4;opacity:.7}
 line.strong{stroke:var(--cyan);stroke-width:2}
 .node{position:absolute;transform:translate(-50%,-50%);padding:0;display:grid;place-items:center;outline-offset:3px;z-index:1}
 .node:hover,.node:focus-visible{z-index:3}
-.node .symbol{border:1px solid var(--map-border);background:var(--map-node);color:var(--text);border-radius:11px;width:35px;height:35px;display:grid;place-items:center;position:relative;box-shadow:0 2px 6px #0001;transition:transform .15s}
+.node .symbol{border:1px solid var(--map-border);background:linear-gradient(var(--panel),var(--map-node));color:var(--cyan);border-radius:3px;width:34px;height:31px;display:grid;place-items:center;position:relative;box-shadow:0 2px 2px #1233;transition:transform .15s}
 .node .symbol i{position:absolute;width:10px;height:10px;right:-3px;bottom:-2px;border-radius:50%;background:var(--status);border:2px solid var(--panel)}
 .node:hover .symbol,.node:focus-visible .symbol{transform:scale(1.11);border-color:var(--cyan)}
-.node.hub .symbol{width:43px;height:43px;border-color:var(--cyan);color:var(--cyan);background:var(--accent-bg);box-shadow:0 0 0 5px var(--cyan-tint),0 0 24px var(--cyan-tint)}
+.node.hub .symbol{width:43px;height:43px;border-color:var(--cyan);color:var(--cyan);background:var(--accent-bg)}
 .node.down .symbol{border-color:var(--red);color:var(--red);background:var(--danger-bg)}
 .node.warning .symbol{border-color:var(--amber);color:var(--amber)}
 .node .name,.node .addr{position:absolute;top:calc(100% + 5px);white-space:nowrap;max-width:106px;overflow:hidden;text-overflow:ellipsis;font-size:10px;color:var(--secondary);text-shadow:0 1px var(--panel);font-weight:550;letter-spacing:-.15px;padding:1px 3px;border-radius:3px;background:var(--panel)}
@@ -125,6 +125,6 @@ line.strong{stroke:var(--cyan);stroke-width:2}
 .full .node:active{cursor:grabbing}
 .full .node .name{font-size:12px;color:var(--text);max-width:160px}
 .full .node .addr{font:11px var(--mono);top:calc(100% + 23px);color:var(--muted);max-width:165px}
-.full .node .symbol{width:50px;height:50px;border-radius:14px}
+.full .node .symbol{width:50px;height:50px;border-radius:3px}
 .full .node.hub .symbol{width:60px;height:60px}
 </style>

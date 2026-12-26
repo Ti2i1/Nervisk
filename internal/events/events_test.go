@@ -15,7 +15,7 @@ func TestSyslog(t *testing.T) {
 		{"<35>Oct 11 22:14:15 device sshd[181]: Login refused", "auth · sshd", "Login refused", 3},
 		{`<165>1 2026-03-04T11:31:22Z edge switch - IF01 [info@101 value="x\]y"][d a="b"] Port 8 offline`, "local4 · switch · IF01", "Port 8 offline", 5},
 		{"<134>1 - - nginx 22 - - Service ready", "local0 · nginx", "Service ready", 6},
-		{"<0>message\r\npassword=private", "kern", "message password=[entfernt]", 0},
+		{"<0>message\r\npassword=private", "kern", "message password=[redacted]", 0},
 		{"<189>%SYS-5-CONFIG_I: Updated", "local7", "%SYS-5-CONFIG_I: Updated", 5},
 	} {
 		r, ok := parseSyslog([]byte(tc.packet))
@@ -53,7 +53,7 @@ func TestTrap(t *testing.T) {
 			t.Fatal("wrong community accepted")
 		}
 		e, ok := parseTrap(packet, p.Community)
-		if !ok || e.Message != "Verbindung getrennt · ifIndex 7 · "+genericOID+"3" || e.Severity != 3 {
+		if !ok || e.Message != "Link down · ifIndex 7 · "+genericOID+"3" || e.Severity != 3 {
 			t.Fatalf("%v: %+v", version, e)
 		}
 		if _, ok := parseTrap(packet[:5], p.Community); ok {
