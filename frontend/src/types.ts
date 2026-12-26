@@ -1,5 +1,5 @@
 export type Mode='live'|'demo'
-export type Page='health'|'overview'|'devices'|'traffic'|'map'|'alarms'|'audit'|'settings'
+export type Page='flows'|'health'|'overview'|'devices'|'traffic'|'map'|'alarms'|'audit'|'settings'
 export type Status='up'|'warning'|'down'|'unknown'|'disabled'
 export interface Point{ time:number;rx:number;tx:number;valid:boolean }
 export interface Port extends Point{
@@ -27,3 +27,22 @@ export interface Enrollment{
 export interface Maintenance {device:string;start:number;end:number}
 export interface Health {up:number;down:number;unknown:number;maintenance:number;timed:number;milliseconds:number;sent:number;received:number}
 export interface Report {start:number;end:number;step:number;devices:Record<string,Health[]>}
+
+export interface Volume {bytes:number; packets:number; records:number; sampled:boolean; overflow:boolean}
+export interface FlowRow extends Volume {name:string}
+export interface FlowReport {
+ enabled:boolean
+ bind:string
+ exporters:string[]
+ dropped:number
+ discarded:number
+ start:number
+ end:number
+ total:Volume
+ series:(Volume & {time:number})[]
+ sources:FlowRow[]
+ destinations:FlowRow[]
+ protocols:FlowRow[]
+ ports:FlowRow[]
+ formats:FlowRow[]
+}

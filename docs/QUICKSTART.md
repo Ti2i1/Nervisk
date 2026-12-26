@@ -44,6 +44,21 @@ Ein Import nimmt genau ein Ziel aus einer JSON-Datei entgegen. Vor dem Import di
 
 Das Beispiel erwartet im Prozess die Umgebungsvariablen `STEADYNET_CORE_AUTH` und `STEADYNET_CORE_PRIVACY`. Sie müssen sowohl beim Import als auch beim späteren Betrieb vorhanden sein. Für v2c wäre `STEADYNET_CORE_COMMUNITY` erforderlich. Ein Umgebungsprofil wird nur über den lokalen Dateiimport eingerichtet. Den Variableninhalt außerhalb des Projekts über die eigene Geheimnisverwaltung bereitstellen. Die JSON-Datei akzeptiert keine Passwortfelder.
 
+## Flow-Analyse
+
+**Flows** zeigt die zehn größten Quellen, Ziele und Transport-Zielports sowie die Protokollverteilung für 5, 15 oder 60 Empfangsminuten. Im Demo-Netz sind die Werte simuliert. Bei Live-Daten ist der passive UDP-Empfänger zunächst ausgeschaltet. Desktop und Dienst kennen dieselben Startparameter. Ein lokaler Test ist mit folgendem Aufruf möglich.
+
+```sh
+./SteadyNet -flows 127.0.0.1:2055 -exporters 127.0.0.1
+```
+
+Für den Einsatz im eigenen Management-Netz die lokale Adresse und den UDP-Port hinter `-flows` anpassen. Für IPv6 gilt die Schreibweise `[2001:db8::1]:2055`. Hinter `-exporters` stehen bis zu 64 einzelne Absender-IP-Adressen, getrennt durch Kommas. Die erlaubten Router oder Switches müssen bereits an diesen Port exportieren. UDP bietet weder Authentifizierung noch Verschlüsselung. Die IP-Filterung allein ist kein Schutz vor gefälschten Absendern. Nur in einem vertrauenswürdigen, per Firewall geschützten Management-Netz verwenden.
+
+- NetFlow v5, NetFlow v9 und IPFIX über UDP werden anhand der gemeldeten Delta-Oktette gewertet. Für v9 und IPFIX sind Datenvorlagen mit Quelladresse, Zieladresse und Delta-Oktetten erforderlich. Vorlagen verfallen nach 30 Minuten ohne Aktualisierung. Nicht unterstützte Felder, absolute Zähler und herstellerspezifische Erweiterungen werden nicht ausgewertet.
+- Bei sFlow v5 rechnet SteadyNet gesampelte IPv4-, IPv6- und unterstützte Ethernet-Kopfzeilen mit der angegebenen Samplingrate hoch. Das sind Schätzungen. Bei NetFlow/IPFIX übernimmt SteadyNet die gemeldeten Werte ohne zusätzliche Hochrechnung. Die Protokollansicht benennt IP-Protokolle, keine Anwendungen.
+- Die letzte Minute läuft noch. Empfangszeiten sind keine exakten Übertragungszeiten. Bei mehreren Exportern können sich Beobachtungen überschneiden. Der Exporter-Filter trennt die Daten. CSV enthält die sichtbaren Ranglisten und Minutenwerte.
+- SteadyNet speichert diese Summen nur im RAM. Nach einem Neustart ist der Verlauf leer. Pro Minute werden maximal 2.048 Kombinationen aus Absender, Format, Quell- und Zieladresse, Protokoll und Zielport gezählt. Der Empfänger nimmt bis zu 2.000 Datagramme pro Sekunde mit je maximal 9.216 Byte entgegen. Er meldet erkannte Verwerfungen. Verluste im Netz oder im Betriebssystem kann diese Anzeige nicht erkennen.
+
 ## Daten und Grenzen
 
 Die SQLite-Datei `metrics.db` liegt unter Linux in `$XDG_CONFIG_HOME/SteadyNet` oder `~/.config/SteadyNet`, unter Windows in `%AppData%\SteadyNet`. Mit `-data <Verzeichnis>` kann eine eigene Datenablage gewählt werden. Für eine konsistente Dateisicherung beide Programme beenden und das Datenverzeichnis vollständig kopieren. Der Schlüsselbund ist separat zu sichern. Die Datenbank enthält interne Geräteinformationen und ist nicht selbst verschlüsselt. Lokale Dateiberechtigungen und Datenträgerverschlüsselung beachten.

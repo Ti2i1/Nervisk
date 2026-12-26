@@ -16,7 +16,18 @@ Diese Datei und die Git-Historie sind die Übergabe zwischen Arbeitssitzungen. V
 - [x] Simuliertes Netz mit Portdaten, Topologie und Geräteprofilen
 - [x] Desktop, optionaler lokaler Dienst und Bedienoberfläche
 - [x] SNMP und Dienstprüfungen für konfigurierte Ziele
-- [ ] Tests, Ressourcenmessungen, Pakete, Dokumentation
+- [x] Tests, erste Pakete und Betriebsanleitung
+- [x] NetFlow v5/v9, IPFIX und sFlow v5 mit Top Talkers, Filterung und CSV
+- [ ] Ressourcen- und Langzeittests an größeren Installationen
+- [ ] Syslog, SNMP-Traps und Benachrichtigungen
+- [ ] Erweiterte Geräteprofile und Sensordaten
+- [ ] Versionsvergleich für Konfigurationen und gesicherte Geräteverwaltung
 - [ ] GitHub-Remote prüfen, Quellcode veröffentlichen, wenn verfügbar
 
-Geprüft sind der native Linux-Start, die Bedienung über den lokalen Dienst, Persistenz, ein lokaler Testagent für SNMPv2c, HTTP-Fehler, TLS-Ablehnung und die Go-Race-Tests. Die GitHub-Integration darf bestehende Repositories beschreiben, aber kein Repository erstellen. Der neue Remote ist noch nicht verfügbar. Nächste Schritte sind zusätzliche Prüfungen, Datenaufbewahrung und Installationspakete.
+## Überprüfung
+
+Die native Linux-Oberfläche unter x64, der Dienst unter Linux x64 und unter ARM64-Emulation sowie die Oberfläche im lokalen Browser wurden ausgeführt. Die Windows-Programme und die Desktop-Variante für Linux ARM64 wurden querkompiliert. Tests mit physischer Netzwerkhardware, Windows und echten ARM-Platinen bleiben offen.
+
+Die erste Testreihe umfasst Persistenz, lokale SNMPv2c- und HTTP-Testdienste, TLS-Ablehnung, die vier Flow-Formate mit synthetischen Telegrammen, echte UDP-Übermittlung auf Loopback und Go-Race-Tests. Auf dem Linux-Testsystem zeigten die Desktop-App und die beiden WebKit-Prozesse in einer Momentaufnahme rund 259 MiB PSS. Das war die Übersicht mit neun Demo-Geräten und 40 Ports. Daraus lässt sich keine garantierte Obergrenze ableiten.
+
+Das GitHub-Ziel ist `Ti2i1/SteadyNet`. Zum Zeitpunkt der ersten Pakete hatte der GitHub-Zugang keine Berechtigung zur Repository-Erstellung. Vor einer Veröffentlichung den tatsächlichen Remote-Stand prüfen.

@@ -1,6 +1,6 @@
 <script lang="ts">
  import {onMount,tick} from 'svelte'
- import {LayoutDashboard,Server,Workflow,ChartSpline,Bell,ScrollText,Settings,Sun,Moon,PanelLeft,ChevronRight,ChevronDown,Search,Pause,Play,X,Database,Radio,FlaskConical,RefreshCw,SlidersHorizontal,Check,Activity,ScanLine} from '@lucide/svelte'
+ import {LayoutDashboard,Server,Workflow,ChartSpline,ChartPie,Bell,ScrollText,Settings,Sun,Moon,PanelLeft,ChevronRight,ChevronDown,Search,Pause,Play,X,Database,Radio,FlaskConical,RefreshCw,SlidersHorizontal,Check,Activity,ScanLine} from '@lucide/svelte'
  import type {Page,Mode,Snapshot,Device,Port,Alarm,Audit} from './types'
  import {api} from './api'
  import {clock,errorText,stamp} from './format'
@@ -8,6 +8,7 @@
  import NetworkMap from './NetworkMap.svelte'
  import Inventory from './Inventory.svelte'
  import Traffic from './Traffic.svelte'
+ import Flows from './Flows.svelte'
  import PortTable from './PortTable.svelte'
  import Incidents from './Incidents.svelte'
  import PortRanking from './PortRanking.svelte'
@@ -21,6 +22,7 @@
   {id:'devices',name:'Geräte',title:'Geräte',icon:Server},
   {id:'map',name:'Topologie',title:'Topologie',icon:Workflow},
   {id:'traffic',name:'Traffic',title:'Traffic-Analyse',icon:ChartSpline},
+  {id:'flows',name:'Flows',title:'Flow-Analyse',icon:ChartPie},
   {id:'alarms',name:'Alarme',title:'Alarme',icon:Bell},
   {id:'health',name:'Verfügbarkeit',title:'Verfügbarkeit',icon:Activity},
   {id:'audit',name:'Protokoll',title:'Änderungsprotokoll',icon:ScrollText},
@@ -128,7 +130,7 @@
   <button class="brand" onclick={()=>go('overview')} aria-label="SteadyNet Übersicht"><img src="/mark.svg" alt="" width="34" height="34"/><span>Steady<b>Net</b></span></button>
   <nav aria-label="Hauptnavigation">
    {#each nav as item,i}
-    {#if i===0||i===4}<div class="navlabel">{i===0?'Netzwerk':'Betrieb'}</div>{/if}
+    {#if i===0||item.id==='alarms'}<div class="navlabel">{i===0?'Netzwerk':'Betrieb'}</div>{/if}
     {#if item.id==='settings'}<div class="spacer"></div>{/if}
     <button class={['navitem',{active:page===item.id}]} aria-label={item.name} aria-current={page===item.id?'page':undefined} title={item.name} onclick={()=>go(item.id)}>
      <item.icon size={18}/><span>{item.name}</span>
@@ -195,6 +197,8 @@
      {:else if page==='traffic'}
       <Traffic {snapshot} {rows} bind:portId full expand={()=>go('traffic')} {edit} {notify}/>
       <PortTable {rows} id={portId} {showPort} {edit}/>
+     {:else if page==='flows'}
+      <Flows {snapshot} {notify}/>
      {:else if page==='map'}
       <NetworkMap {snapshot} {openDevice} full expand={()=>{}}/>
      {:else if page==='alarms'}

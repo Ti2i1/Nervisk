@@ -34,3 +34,4 @@ windows: winres
 
 e2e: ui service
 	python3 tests/ui.py
+	python3 tests/receivers.py

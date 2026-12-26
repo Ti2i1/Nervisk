@@ -1,6 +1,7 @@
-import type { Snapshot,Mode,Audit,Series,Enrollment,Report,Maintenance } from './types'
+import type { FlowReport, Snapshot,Mode,Audit,Series,Enrollment,Report,Maintenance } from './types'
 
 interface Bridge{
+ Flows:(mode:Mode,minutes:number,exporter:string)=>Promise<FlowReport>
  Report:(mode:Mode,hours:number)=>Promise<Report>
  SetWindow:(mode:Mode,window:Maintenance)=>Promise<void>
  AddTarget:(input:Enrollment)=>Promise<string>
@@ -30,6 +31,7 @@ async function request<T>(route:string,parameters:Record<string,unknown>,post=fa
  return response.json()
 }
 export const api={
+ flows:(mode:Mode,minutes:number,exporter:string)=>bridge()?.Flows(mode,minutes,exporter)??request<FlowReport>('flows',{mode,minutes,exporter}),
  report:(mode:Mode,hours:number)=>bridge()?.Report(mode,hours)??request<Report>('report',{mode,hours}),
  window:(mode:Mode,window:Maintenance)=>bridge()?.SetWindow(mode,window)??request<void>('maintenance',{mode,window},true),
  addTarget:(input:Enrollment)=>bridge()?.AddTarget(input)??request<string>('targets',{...input},true),
