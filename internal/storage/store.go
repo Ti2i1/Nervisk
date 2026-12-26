@@ -51,10 +51,10 @@ func migrate(db *sql.DB) error {
 	if err := db.QueryRow("PRAGMA user_version").Scan(&version); err != nil {
 		return err
 	}
-	if version > 4 {
+	if version > 5 {
 		return fmt.Errorf("unsupported schema version %d", version)
 	}
-	if version == 4 {
+	if version == 5 {
 		return nil
 	}
 	_, err := db.Exec(`BEGIN IMMEDIATE;
@@ -91,7 +91,13 @@ func migrate(db *sql.DB) error {
  UNIQUE(minute,source,kind,severity,topic,message)
  );
  CREATE INDEX IF NOT EXISTS events_time ON events(ts,id);
- PRAGMA user_version=4; COMMIT;`)
+ CREATE TABLE IF NOT EXISTS sensor_bins (
+ device TEXT NOT NULL,sensor TEXT NOT NULL,unit TEXT NOT NULL,bucket INTEGER NOT NULL,
+ n INTEGER NOT NULL,total REAL NOT NULL,low REAL NOT NULL,high REAL NOT NULL,
+ PRIMARY KEY (device,sensor,unit,bucket)
+ ) WITHOUT ROWID;
+ CREATE INDEX IF NOT EXISTS sensor_time ON sensor_bins(bucket);
+ PRAGMA user_version=5; COMMIT;`)
 	return err
 }
 func (s *Store) Close() error { return s.db.Close() }
@@ -144,6 +150,9 @@ func (s *Store) Write(mode string, devices []core.Device, changes []core.Decisio
 		defer stmt.Close()
 		for _, d := range devices {
 			if d.ID != "" {
+				if err = writeSensors(tx, d, now); err != nil {
+					return err
+				}
 				if err = rollup(tx, d, now); err != nil {
 					return err
 				}
@@ -186,6 +195,9 @@ func (s *Store) Prune(before, alarmBefore int64) error {
 		if n < 5000 {
 			break
 		}
+	}
+	if _, err := s.db.Exec("DELETE FROM sensor_bins WHERE bucket<?", before-before%core.SensorInterval); err != nil {
+		return err
 	}
 	if _, err := s.db.Exec("DELETE FROM events WHERE ts<?", before); err != nil {
 		return err

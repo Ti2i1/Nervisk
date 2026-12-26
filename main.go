@@ -31,6 +31,9 @@ type Bridge struct {
 	registry *monitor.Registry
 }
 
+func (b *Bridge) Trend(mode, device, metric string, hours int) (core.Trend, error) {
+	return b.engine.Trend(b.ctx, mode, device, metric, hours)
+}
 func (b *Bridge) Journal(mode, kind string, severity int, search string) (core.Journal, error) {
 	return b.engine.Journal(b.ctx, mode, kind, severity, search)
 }

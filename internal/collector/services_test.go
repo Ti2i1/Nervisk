@@ -44,7 +44,7 @@ func TestChecks(t *testing.T) {
 		if d.Status != tc.status {
 			t.Errorf("%+v => %+v", tc, d)
 		}
-		if d.Status == "up" && (d.Latency == nil || d.LastSeen == 0) {
+		if (d.Status == "up" || (tc.proto == "http" && tc.path == "/failed")) && (d.Latency == nil || d.LastSeen == 0) {
 			t.Fatal(d)
 		}
 	}

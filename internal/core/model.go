@@ -169,6 +169,14 @@ func Evaluate(d Device) []Decision {
 	if d.Status == "down" {
 		return out
 	}
+	for _, s := range d.Sensors {
+		if s.Status == "unknown" || s.Status == "" {
+			continue
+		}
+		for _, level := range []struct{ state, severity, label string }{{"down", "critical", "Hardwarefehler"}, {"warning", "warning", "Hardwarewarnung"}} {
+			out = append(out, Decision{Alarm: Alarm{Device: d.ID, Rule: "sensor:" + level.state + ":" + s.ID, Severity: level.severity, Message: s.Name + " · " + level.label}, Breach: s.Status == level.state, Clear: s.Status != level.state})
+		}
+	}
 	for _, p := range d.Ports {
 		if p.Status == "unknown" {
 			continue

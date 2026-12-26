@@ -44,14 +44,10 @@ func Demo(now time.Time) ([]core.Device, []core.Link) {
 			d.Latency = nil
 			d.Uptime = 0
 		}
-		d.Details = []core.Detail{
-			{Label: "Seriennummer", Value: fmt.Sprintf("DEMO-%04d", i+1)},
-			{Label: "CPU", Value: fmt.Sprintf("%d %%", 19+2*i+int(5*math.Sin(float64(ts)/61)))},
-			{Label: "RAM", Value: fmt.Sprintf("%d %%", 42+i*3)},
-			{Label: "Temperatur", Value: fmt.Sprintf("%d °C", 38+i)},
-		}
+		d.Details = []core.Detail{{Label: "Seriennummer", Value: fmt.Sprintf("DEMO-%04d", i+1)}}
+		d.Sensors = DemoSensors(i, ts, s.vendor == "Cisco")
 		if s.vendor == "Cisco" {
-			d.Details = append(d.Details, core.Detail{Label: "Software", Value: "IOS XE 17.12.4"}, core.Detail{Label: "Flash", Value: "4,6 / 16 GB"}, core.Detail{Label: "Netzteile", Value: "2 / 2 OK"}, core.Detail{Label: "Lüfter", Value: "4.120 U/min"}, core.Detail{Label: "SFP+ · Uplink", Value: "42 °C · 3,30 V"}, core.Detail{Label: "Optik RX / TX", Value: "−3,2 / −1,1 dBm"})
+			d.Details = append(d.Details, core.Detail{Label: "Software", Value: "IOS XE 17.12.4"})
 		}
 		for j := 0; j < s.count; j++ {
 			speed := uint64(1_000_000_000)
@@ -63,7 +59,7 @@ func Demo(now time.Time) ([]core.Device, []core.Link) {
 			if s.kind != "switch" {
 				name = fmt.Sprintf("eth%d", j)
 			}
-			p := core.Port{ID: fmt.Sprintf("%s:%d", d.ID, j+1), Name: name, Speed: speed, MAC: fmt.Sprintf("02:00:00:00:%02x:%02x", i, j+1), MTU: 1500, Duplex: "full", Status: "up"}
+			p := core.Port{ID: fmt.Sprintf("%s:%d", d.ID, j+1), Name: name, Speed: speed, MAC: fmt.Sprintf("02:00:00:00:%02x:%02x", i, j+1), MTU: 1500, Duplex: "Vollduplex", Status: "up"}
 			if i == 0 {
 				p.Alias = []string{"WAN-Uplink", "Distribution", "Standort Hamburg", "Storage", "Anwendungen", "Backup", "Büro 1", "Büro 2", "VoIP", "Drucker", "Management", "Reserve"}[j]
 			}
@@ -74,6 +70,8 @@ func Demo(now time.Time) ([]core.Device, []core.Link) {
 				p.Alias = "WLAN-AP-01"
 				p.Discards = 42
 				p.Errors = 3
+				fcs := uint64(2)
+				p.FCSErrors = &fcs
 			}
 			if i == 6 {
 				p.Status = "unknown"

@@ -37,6 +37,9 @@ func Poll(ctx context.Context, t core.Target, secret core.Secret) core.Reading {
 	} else {
 		r.Device = checkService(ctx, t)
 	}
+	if r.Device.Latency != nil {
+		addSensor(&r.Device, core.Sensor{ID: "network/latency", Name: "Antwortzeit", Category: "network", Source: r.Device.Source, Unit: "ms", Value: r.Device.Latency})
+	}
 	if t.Parent != "" {
 		r.Links = append(r.Links, core.Link{From: t.Parent, To: t.ID, Source: "Konfiguration"})
 	}
@@ -90,6 +93,7 @@ func checkService(ctx context.Context, t core.Target) core.Device {
 			return d
 		}
 		d.Latency = milliseconds(time.Since(start))
+		d.LastSeen = time.Now().Unix()
 		_ = res.Body.Close()
 		d.Details = append(d.Details, core.Detail{Label: "HTTP-Status", Value: strconv.Itoa(res.StatusCode)}, core.Detail{Label: "Pfad", Value: t.Path})
 		if res.TLS != nil && len(res.TLS.PeerCertificates) > 0 {
@@ -124,6 +128,16 @@ func checkService(ctx context.Context, t core.Target) core.Device {
 		d.Sent = s.PacketsSent
 		d.Received = s.PacketsRecv
 		d.Details = append(d.Details, core.Detail{Label: "Paketverlust", Value: fmt.Sprintf("%.1f %%", s.PacketLoss)}, core.Detail{Label: "RTT-Streuung", Value: fmt.Sprintf("%.2f ms", *milliseconds(s.StdDevRtt))})
+		if s.PacketsSent > 0 {
+			addSensor(&d, core.Sensor{ID: "network/loss", Name: "Paketverlust", Category: "network", Source: "ICMP", Unit: "%", Value: value(s.PacketLoss)})
+		}
+		if len(s.Rtts) > 1 {
+			jitter := time.Duration(0)
+			for i, rtt := range s.Rtts[1:] {
+				jitter += (rtt - s.Rtts[i]).Abs()
+			}
+			addSensor(&d, core.Sensor{ID: "network/jitter", Name: "RTT-Jitter", Category: "network", Source: "ICMP", Unit: "ms", Value: milliseconds(jitter / time.Duration(len(s.Rtts)-1)), Note: "Mittlere absolute Differenz aufeinanderfolgender RTTs"})
+		}
 		if s.PacketsRecv == 0 {
 			return d
 		}

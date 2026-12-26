@@ -106,7 +106,21 @@ func (e *Engine) Apply(r core.Reading, now time.Time, interval time.Duration) er
 		}
 	}
 	if old != nil && (d.Status == "down" || d.Status == "unknown") {
-		d.LastSeen = old.LastSeen
+		if d.LastSeen == 0 || d.Latency == nil {
+			d.LastSeen = old.LastSeen
+		}
+		if len(old.Sensors) > 0 {
+			ids := map[string]bool{}
+			for _, s := range d.Sensors {
+				ids[s.ID] = true
+			}
+			for _, s := range old.Sensors {
+				if !ids[s.ID] {
+					s.Status, s.Note, s.Value = "unknown", "Kein aktueller Messwert", nil
+					d.Sensors = append(d.Sensors, s)
+				}
+			}
+		}
 		d.Ports = slices.Clone(old.Ports)
 		for i := range d.Ports {
 			d.Ports[i].Status = "unknown"

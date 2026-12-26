@@ -125,7 +125,7 @@ func TestSNMPv2Loopback(t *testing.T) {
 		t.Fatalf("%+v", r)
 	}
 
-	if d.Ports[0].Duplex != "Vollduplex" || d.Ports[0].FCSErrors == nil || *d.Ports[0].FCSErrors != 13 || len(d.Sensors) != 3 || *d.Sensors[0].Value != 32 || *d.Sensors[1].Capacity != 1000 || *d.Sensors[2].Value != 42.1 {
+	if d.Ports[0].Duplex != "Vollduplex" || d.Ports[0].FCSErrors == nil || *d.Ports[0].FCSErrors != 13 || len(d.Sensors) != 4 || d.Sensors[3].ID != "network/latency" || *d.Sensors[0].Value != 32 || *d.Sensors[1].Capacity != 1000 || *d.Sensors[2].Value != 42.1 {
 		t.Fatal(d.Ports, d.Sensors)
 	}
 }

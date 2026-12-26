@@ -2,7 +2,7 @@ package collector
 
 import (
 	"context"
-	"fmt"
+
 	"net"
 	"os"
 	"path/filepath"
@@ -14,6 +14,7 @@ import (
 
 	"github.com/Ti2i1/SteadyNet/internal/core"
 	"github.com/shirou/gopsutil/v4/cpu"
+	"github.com/shirou/gopsutil/v4/disk"
 	"github.com/shirou/gopsutil/v4/host"
 	"github.com/shirou/gopsutil/v4/mem"
 	psnet "github.com/shirou/gopsutil/v4/net"
@@ -29,11 +30,18 @@ func Local(ctx context.Context, now time.Time) core.Reading {
 		d.Uptime = h.Uptime
 		d.Details = append(d.Details, core.Detail{Label: "System", Value: h.Platform + " " + h.PlatformVersion}, core.Detail{Label: "Kernel", Value: h.KernelVersion})
 	}
-	if m, err := mem.VirtualMemoryWithContext(ctx); err == nil {
-		d.Details = append(d.Details, core.Detail{Label: "RAM", Value: fmt.Sprintf("%.1f / %.1f GiB", float64(m.Used)/(1<<30), float64(m.Total)/(1<<30))})
+	if m, err := mem.VirtualMemoryWithContext(ctx); err == nil && m.Total > 0 {
+		addSensor(&d, core.Sensor{ID: "local/memory", Name: "Arbeitsspeicher", Category: "memory", Source: "OS", Unit: "B", Value: value(float64(m.Used)), Capacity: value(float64(m.Total))})
 	}
-	if c, err := cpu.PercentWithContext(ctx, 0, false); err == nil && len(c) > 0 {
-		d.Details = append(d.Details, core.Detail{Label: "CPU", Value: fmt.Sprintf("%.1f %%", c[0])})
+	if c, err := cpu.PercentWithContext(ctx, 0, false); err == nil && len(c) > 0 && c[0] >= 0 && c[0] <= 100 {
+		addSensor(&d, core.Sensor{ID: "local/cpu", Name: "CPU", Category: "cpu", Source: "OS", Unit: "%", Value: value(c[0])})
+	}
+	root := "/"
+	if runtime.GOOS == "windows" {
+		root = os.Getenv("SystemDrive") + string(os.PathSeparator)
+	}
+	if usage, err := disk.UsageWithContext(ctx, root); err == nil && usage.Total > 0 {
+		addSensor(&d, core.Sensor{ID: "local/system", Name: "Systemlaufwerk " + root, Category: "storage", Source: "OS", Unit: "B", Value: value(float64(usage.Used)), Capacity: value(float64(usage.Total))})
 	}
 	r := core.Reading{Device: d, Counters: map[string]core.Counter{}}
 	ifaces, err := net.Interfaces()
@@ -79,7 +87,12 @@ func Local(ctx context.Context, now time.Time) core.Reading {
 				p.Speed = mbps * 1_000_000
 			}
 			dup, _ := os.ReadFile(filepath.Join("/sys/class/net", nic.Name, "duplex"))
-			p.Duplex = strings.TrimSpace(string(dup))
+			switch strings.TrimSpace(string(dup)) {
+			case "full":
+				p.Duplex = "Vollduplex"
+			case "half":
+				p.Duplex = "Halbduplex"
+			}
 		}
 		if st, ok := byName[nic.Name]; ok {
 			p.Errors = st.Errin + st.Errout
