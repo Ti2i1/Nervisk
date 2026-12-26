@@ -1,0 +1,259 @@
+// Package storage keeps local telemetry and the alarm lifecycle in SQLite.
+package storage
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+
+	"github.com/Ti2i1/SteadyNet/internal/core"
+	_ "modernc.org/sqlite"
+)
+
+type Store struct{ db *sql.DB }
+
+var ErrNotFound = errors.New("Eintrag nicht gefunden")
+
+func Open(path string) (*Store, error) {
+	if path != ":memory:" {
+		if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
+			return nil, err
+		}
+		f, err := os.OpenFile(path, os.O_CREATE|os.O_RDWR, 0600)
+		if err != nil {
+			return nil, err
+		}
+		if err = f.Close(); err != nil {
+			return nil, err
+		}
+	}
+	db, err := sql.Open("sqlite", path)
+	if err != nil {
+		return nil, err
+	}
+	db.SetMaxOpenConns(1)
+	if err = migrate(db); err != nil {
+		db.Close()
+		return nil, err
+	}
+	return &Store{db}, nil
+}
+
+func migrate(db *sql.DB) error {
+	if _, err := db.Exec(`PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL;
+ PRAGMA synchronous=NORMAL; PRAGMA cache_size=-8192; PRAGMA foreign_keys=ON;`); err != nil {
+		return err
+	}
+	var version int
+	if err := db.QueryRow("PRAGMA user_version").Scan(&version); err != nil {
+		return err
+	}
+	if version > 1 {
+		return fmt.Errorf("unsupported schema version %d", version)
+	}
+	if version == 1 {
+		return nil
+	}
+	_, err := db.Exec(`BEGIN IMMEDIATE;
+ CREATE TABLE IF NOT EXISTS samples (
+   port TEXT NOT NULL, ts INTEGER NOT NULL, rx REAL, tx REAL,
+   PRIMARY KEY(port,ts)
+ ) WITHOUT ROWID;
+ CREATE INDEX IF NOT EXISTS samples_time ON samples(ts);
+ CREATE TABLE IF NOT EXISTS limits (
+   mode TEXT NOT NULL, port TEXT NOT NULL, threshold INTEGER NOT NULL CHECK(threshold BETWEEN 5 AND 100),
+   PRIMARY KEY(mode,port)
+ ) WITHOUT ROWID;
+ CREATE TABLE IF NOT EXISTS alarms (
+   id INTEGER PRIMARY KEY AUTOINCREMENT, mode TEXT NOT NULL, device TEXT NOT NULL,
+   port TEXT NOT NULL, rule TEXT NOT NULL, severity TEXT NOT NULL,
+   message TEXT NOT NULL, opened INTEGER NOT NULL, acked INTEGER NOT NULL DEFAULT 0, closed INTEGER NOT NULL DEFAULT 0
+ );
+ CREATE UNIQUE INDEX IF NOT EXISTS incident ON alarms(mode,device,port,rule) WHERE closed=0;
+ CREATE INDEX IF NOT EXISTS alarm_history ON alarms(mode,opened DESC);
+ CREATE TABLE IF NOT EXISTS audit (
+   id INTEGER PRIMARY KEY AUTOINCREMENT, mode TEXT NOT NULL, ts INTEGER NOT NULL, action TEXT NOT NULL,
+   subject TEXT NOT NULL, value INTEGER NOT NULL
+ );
+ PRAGMA user_version=1; COMMIT;`)
+	return err
+}
+func (s *Store) Close() error { return s.db.Close() }
+
+func (s *Store) Limits(mode string) (map[string]int, error) {
+	out := make(map[string]int)
+	rows, err := s.db.Query("SELECT port,threshold FROM limits WHERE mode=?", mode)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var port string
+		var value int
+		if err := rows.Scan(&port, &value); err != nil {
+			return nil, err
+		}
+		out[port] = value
+	}
+	return out, rows.Err()
+}
+func (s *Store) SetLimit(mode, port string, value int, now int64) error {
+	tx, err := s.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if _, err = tx.Exec("INSERT INTO limits VALUES(?,?,?) ON CONFLICT(mode,port) DO UPDATE SET threshold=excluded.threshold", mode, port, value); err != nil {
+		return err
+	}
+	if _, err = tx.Exec("INSERT INTO audit(mode,ts,action,subject,value) VALUES(?,?,'threshold',?,?)", mode, now, port, value); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+// Write atomically commits a batch of observations and its alarm transitions.
+// Only real readings enter samples. Historical simulation is generated on demand.
+func (s *Store) Write(mode string, devices []core.Device, changes []core.Decision, now int64) error {
+	tx, err := s.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if mode == core.Live {
+		stmt, err := tx.Prepare("INSERT OR REPLACE INTO samples VALUES(?,?,?,?)")
+		if err != nil {
+			return err
+		}
+		defer stmt.Close()
+		for _, d := range devices {
+			for _, p := range d.Ports {
+				var rx, tt any
+				if p.Valid {
+					rx, tt = p.RX, p.TX
+				}
+				if _, err = stmt.Exec(p.ID, p.Time, rx, tt); err != nil {
+					return err
+				}
+			}
+		}
+	}
+	for _, c := range changes {
+		if c.Breach {
+			_, err = tx.Exec(`INSERT INTO alarms(mode,device,port,rule,severity,message,opened)
+    VALUES(?,?,?,?,?,?,?) ON CONFLICT(mode,device,port,rule) WHERE closed=0 DO NOTHING`, mode, c.Device, c.Port, c.Rule, c.Severity, c.Message, now)
+		} else if c.Clear {
+			_, err = tx.Exec("UPDATE alarms SET closed=? WHERE mode=? AND device=? AND port=? AND rule=? AND closed=0", now, mode, c.Device, c.Port, c.Rule)
+		}
+		if err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
+}
+func (s *Store) Prune(before, alarmBefore int64) error {
+	// Bounded batches keep the writer available during retention cleanup.
+	for {
+		r, err := s.db.Exec("DELETE FROM samples WHERE (port,ts) IN (SELECT port,ts FROM samples WHERE ts<? LIMIT 5000)", before)
+		if err != nil {
+			return err
+		}
+		n, err := r.RowsAffected()
+		if err != nil {
+			return err
+		}
+		if n < 5000 {
+			break
+		}
+	}
+	_, err := s.db.Exec("DELETE FROM alarms WHERE closed>0 AND closed<?", alarmBefore)
+	return err
+}
+func (s *Store) History(ctx context.Context, port string, start, end, step int64) ([]core.Point, error) {
+	if step < 1 || start >= end {
+		return nil, errors.New("ungültiger Zeitraum")
+	}
+	rows, err := s.db.QueryContext(ctx, `SELECT max(ts),avg(rx),avg(tx) FROM samples WHERE port=? AND ts>=? AND ts<=? GROUP BY (ts-?)/? ORDER BY max(ts)`, port, start, end, start, step)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []core.Point{}
+	for rows.Next() {
+		var p core.Point
+		var rx, tx sql.NullFloat64
+		if err = rows.Scan(&p.Time, &rx, &tx); err != nil {
+			return nil, err
+		}
+		p.RX, p.TX, p.Valid = rx.Float64, tx.Float64, rx.Valid && tx.Valid
+		out = append(out, p)
+	}
+	return out, rows.Err()
+}
+func (s *Store) Alarms(mode string) ([]core.Alarm, error) {
+	rows, err := s.db.Query(`SELECT id,device,port,rule,severity,message,opened,acked,closed FROM alarms
+ WHERE mode=? AND (closed=0 OR id IN (SELECT id FROM alarms WHERE mode=? AND closed>0 ORDER BY closed DESC LIMIT 200))
+ ORDER BY (closed=0) DESC, (acked=0) DESC, (severity='critical') DESC, opened DESC,id DESC`, mode, mode)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []core.Alarm{}
+	for rows.Next() {
+		var a core.Alarm
+		if err = rows.Scan(&a.ID, &a.Device, &a.Port, &a.Rule, &a.Severity, &a.Message, &a.Opened, &a.Acked, &a.Closed); err != nil {
+			return nil, err
+		}
+		out = append(out, a)
+	}
+	return out, rows.Err()
+}
+func (s *Store) Ack(mode string, id, now int64) error {
+	tx, err := s.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	res, err := tx.Exec("UPDATE alarms SET acked=? WHERE id=? AND mode=? AND closed=0 AND acked=0", now, id, mode)
+	if err != nil {
+		return err
+	}
+	n, err := res.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if n == 0 {
+		return ErrNotFound
+	}
+	if _, err = tx.Exec("INSERT INTO audit(mode,ts,action,subject,value) VALUES(?,?,'ack','alarm',?)", mode, now, id); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+type AuditEntry struct {
+	Time    int64  `json:"time"`
+	Action  string `json:"action"`
+	Subject string `json:"subject"`
+	Value   int64  `json:"value"`
+}
+
+func (s *Store) Audit(mode string) ([]AuditEntry, error) {
+	rows, err := s.db.Query("SELECT ts,action,subject,value FROM audit WHERE mode=? ORDER BY id DESC LIMIT 100", mode)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []AuditEntry{}
+	for rows.Next() {
+		var e AuditEntry
+		if err = rows.Scan(&e.Time, &e.Action, &e.Subject, &e.Value); err != nil {
+			return nil, err
+		}
+		out = append(out, e)
+	}
+	return out, rows.Err()
+}
