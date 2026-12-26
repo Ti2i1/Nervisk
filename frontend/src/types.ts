@@ -2,11 +2,11 @@ export type Mode='live'|'demo'
 export type Page='events'|'flows'|'health'|'overview'|'devices'|'traffic'|'map'|'alarms'|'audit'|'settings'
 export type Status='up'|'warning'|'down'|'unknown'|'disabled'
 export interface Point{ time:number;rx:number;tx:number;valid:boolean }
-export interface Port extends Point{
+export interface Port extends Point{fcsErrors?:number;
  id:string;name:string;alias:string;speed:number;mtu:number;mac:string;duplex:string;
  status:Status;errors:number;discards:number;threshold:number
 }
-export interface Device{maintenance:boolean;
+export interface Device{sensors?:Sensor[];maintenance:boolean;
  id:string;name:string;site:string;kind:string;address:string;vendor:string;model:string;
  status:Status;source:string;interval:number;lastSeen:number;uptime:number;latency:number|null;
  details:{label:string;value:string}[];ports:Port[];message?:string
@@ -50,3 +50,10 @@ export interface FlowReport {
 export interface Receiver{address:string;active:boolean;rejected:number}
 export interface NetworkEvent{id:number;time:number;source:string;kind:'syslog'|'trap';severity:number;topic:string;message:string;count:number;device?:string}
 export interface Journal{syslog:Receiver;traps:Receiver;items:NetworkEvent[];more:boolean}
+
+export interface Sensor {
+ id:string;name:string;category:string;source:string
+ unit?:string;value:number|null;capacity?:number;status:Status;note?:string
+}
+export interface TrendPoint{time:number;low:number;high:number;mean:number;samples:number}
+export interface Trend{start:number;end:number;step:number;points:TrendPoint[]}

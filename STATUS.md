@@ -21,7 +21,8 @@ Diese Datei und die Git-Historie sind die Übergabe zwischen Arbeitssitzungen. V
 - [ ] Ressourcen- und Langzeittests an größeren Installationen
 - [x] Syslog, SNMPv1/v2c-Traps und wiederholte Meldungen im Ereignisprotokoll
 - [ ] Benachrichtigungen, SNMPv3-Traps und Eskalation
-- [ ] Erweiterte Geräteprofile und Sensordaten
+- [x] Sensorprofile für Standards und Cisco, optische Messwerte, PoE und Hardwarezustände mit Verlauf
+- [ ] Abgleich mit physischen Geräten und zusätzliche Herstellerprofile
 - [ ] Versionsvergleich für Konfigurationen und gesicherte Geräteverwaltung
 - [ ] GitHub-Remote prüfen, Quellcode veröffentlichen, wenn verfügbar
 

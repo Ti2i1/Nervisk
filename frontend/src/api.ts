@@ -1,6 +1,7 @@
-import type { Journal, FlowReport, Snapshot,Mode,Audit,Series,Enrollment,Report,Maintenance } from './types'
+import type { Trend, Journal, FlowReport, Snapshot,Mode,Audit,Series,Enrollment,Report,Maintenance } from './types'
 
 interface Bridge{
+ Trend:(mode:Mode,device:string,metric:string,hours:number)=>Promise<Trend>
  Journal:(mode:Mode,kind:string,severity:number,search:string)=>Promise<Journal>
  Flows:(mode:Mode,minutes:number,exporter:string)=>Promise<FlowReport>
  Report:(mode:Mode,hours:number)=>Promise<Report>
@@ -32,6 +33,7 @@ async function request<T>(route:string,parameters:Record<string,unknown>,post=fa
  return response.json()
 }
 export const api={
+ trend:(mode:Mode,device:string,metric:string,hours:number)=>bridge()?.Trend(mode,device,metric,hours)??request<Trend>('trend',{mode,device,metric,hours}),
  journal:(mode:Mode,kind:string,severity:number,search:string)=>bridge()?.Journal(mode,kind,severity,search)??request<Journal>('events',{mode,kind,severity,search}),
  flows:(mode:Mode,minutes:number,exporter:string)=>bridge()?.Flows(mode,minutes,exporter)??request<FlowReport>('flows',{mode,minutes,exporter}),
  report:(mode:Mode,hours:number)=>bridge()?.Report(mode,hours)??request<Report>('report',{mode,hours}),

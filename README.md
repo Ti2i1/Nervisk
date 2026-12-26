@@ -18,6 +18,7 @@ Die Desktop-Anwendung öffnet keinen HTTP-Server. `steadynetd` ist die separate 
 
 - Schnittstellen des lokalen Hosts, IPv4 und IPv6, TCP-Verbindungsprüfungen, ICMP-Echo und HTTP(S) mit Zertifikatsprüfung.
 - SNMP v1, v2c und v3 mit SHA-256 und AES-128. IF-MIB, erweiterte Portzähler, ausgewählte ENTITY-MIB-Felder sowie LLDP-Namen und Cisco-CDP-Namen. Bekannte Nachbarn werden anhand eindeutiger Gerätenamen zugeordnet.
+- CPU und Speicher, Duplex und FCS-Fehler, PoE-Leistung, Temperaturen und Netzteilstatus bei entsprechenden MIBs. Sieben Tage Sensorverlauf mit Minima, Maxima und Mittelwerten.
 - Diagramme pro Port mit getrennter Empfangs- und Senderate, Zeitfenstern, Zoom, Vergleich und CSV. Unbekannte Raten werden nicht als 0 gespeichert.
 - Passiver UDP-Empfänger für NetFlow v5/v9, IPFIX und sFlow v5 mit Top Talkers, Zielports, Protokollverteilung, Exporter-Filter und CSV. [Ansicht mit Demo-Daten](docs/flows.png)
 - Ereignisprotokoll mit optionalem Syslog- und SNMP-Trap-Empfang, Korrelation über eindeutige Quelladressen, Suche, Schweregradfiltern und CSV.

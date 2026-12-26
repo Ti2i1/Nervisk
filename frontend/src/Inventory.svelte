@@ -4,7 +4,10 @@
  import {kind,status,rate,num,stamp,uptime,usage,percentage} from './format'
  import Maintenance from './Maintenance.svelte'
  import Icon from './Icon.svelte'
+ import Sensors from './Sensors.svelte'
+ let view=$state<'ports'|'sensors'>('ports')
  let {finished,snapshot,openDevice,showPort,edit,detail,back }:{finished:(msg:string)=>void;snapshot:Snapshot;openDevice:(d:Device)=>void;showPort:(p:Port)=>void;edit:(p:Port)=>void;detail?:Device;back:()=>void}=$props()
+ let sensorsOpen=$derived(!!detail?.sensors?.length&&(view==='sensors'||!detail.ports.length))
  let filter=$state(''),site=$state(''),filterState=$state(''),sort=$state<'name'|'site'|'status'|'usage'>('name'),desc=$state(false)
  const sites=$derived([...new Set(snapshot.devices.map(d=>d.site))])
  const loading=(d:Device)=>Math.max(-1,...d.ports.map(p=>usage(p)??-1))
@@ -34,6 +37,15 @@
    {#each detail.details as entry}<div><dt>{entry.label}</dt><dd>{entry.value}</dd></div>{/each}
   </dl>
  </section>
+ {#if detail.sensors?.length}
+  <div class="tabs device-tabs">
+   {#if detail.ports.length}<button class={{active:!sensorsOpen}} aria-pressed={!sensorsOpen} onclick={()=>view='ports'}>Ports ({detail.ports.length})</button>{/if}
+   <button class={{active:sensorsOpen}} aria-pressed={sensorsOpen} aria-label="Messwerte" onclick={()=>view='sensors'}>Messwerte ({detail.sensors.length})</button>
+  </div>
+ {/if}
+ {#if sensorsOpen}
+  {#key detail.id}<Sensors device={detail} {snapshot} {finished}/>{/key}
+ {:else}
  <section class="panel">
   <div class="panelhead"><h2>Schnittstellen</h2><span class="muted">{detail.ports.length} Ports</span></div>
   {#if detail.ports.length}
@@ -47,7 +59,7 @@
        <td><span class={['badge',p.status]}><i class="dot"></i>{status[p.status]}</span></td>
        <td>{p.speed?rate(p.speed,0):'–'}<small class="subline">{p.duplex}</small></td><td>{p.mtu||'–'}</td>
        <td class="cyan">{p.valid?rate(p.rx):'–'}</td><td class="purple">{p.valid?rate(p.tx):'–'}</td>
-       <td>{percentage(usage(p))}</td><td>{p.errors} / {p.discards}</td>
+       <td>{percentage(usage(p))}</td><td>{p.errors} / {p.discards}{#if p.fcsErrors!==undefined}<small class="subline">FCS · {p.fcsErrors}</small>{/if}</td>
        <td><button class="textbtn" disabled={!p.speed} aria-label={'Grenzwert '+p.name} onclick={()=>edit(p)}>{p.speed?p.threshold+' %':'–'} <SlidersHorizontal size={13}/></button></td>
        <td><button class="iconbtn" aria-label={'Graph '+p.name} onclick={()=>showPort(p)}><ChartSpline size={17}/></button></td>
       </tr>
@@ -57,6 +69,7 @@
   </div>
   {:else}<div class="empty">Keine Schnittstellen gemeldet</div>{/if}
  </section>
+ {/if}
 {:else}
  <div class="toolbar">
   <label class="field row"><Search size={16}/><input aria-label="Geräte filtern" placeholder="Gerät, IP oder Hersteller" bind:value={filter}/></label>
@@ -94,6 +107,7 @@
 <style>
 .detail-title{margin-bottom:16px;flex-wrap:wrap}
 .detail-title button{margin-right:8px}
+.device-tabs{margin-bottom:14px;background:var(--panel)}
 .device{padding:21px 24px;margin-bottom:18px}
 .summary{gap:15px;margin-bottom:24px;flex-wrap:wrap}
 .summary h2{font-size:20px;letter-spacing:-.4px}

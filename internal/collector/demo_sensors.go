@@ -6,13 +6,29 @@ import (
 	"github.com/Ti2i1/SteadyNet/internal/core"
 )
 
+// Combine deterministic changes in ambient conditions and instrument noise.
+// Interpolation keeps near-by samples coherent when the time range changes.
+func sensorSignal(ts int64, period int64, seed uint32) float64 {
+	sample := func(i int64) float64 {
+		n := uint32(i)*1664525 + seed*1013904223
+		n ^= n >> 13
+		n *= 2246822519
+		n ^= n >> 16
+		return float64(n)/2147483648 - 1
+	}
+	t := float64(ts%period) / float64(period)
+	t = t * t * (3 - 2*t)
+	return sample(ts/period)*(1-t) + sample(ts/period+1)*t
+}
+
 // DemoSensors and the synthetic sensor history share the same clock.
 func DemoSensors(index int, ts int64, cisco bool) []core.Sensor {
 	if index == 6 {
 		return nil
 	}
-	wave := math.Sin(float64(ts)/61 + float64(index))
-	slow := math.Cos(float64(ts)/445 + float64(index))
+	seed := uint32(index + 1)
+	wave := sensorSignal(ts, 81, seed) + .5*sensorSignal(ts, 330, seed)
+	slow := .42*math.Cos(float64(ts)*math.Pi/43200+float64(index)) + .57*sensorSignal(ts, 5300, seed) + .35*sensorSignal(ts, 1400, seed)
 	rows := []core.Sensor{
 		{ID: "cpu/1", Name: "CPU · 1 Min.", Category: "cpu", Value: value(19 + float64(2*index) + 5*wave + 4*slow), Unit: "%"},
 		{ID: "pool/1", Name: "Arbeitsspeicher", Category: "memory", Value: value((.42 + float64(index)*.03 + .02*slow) * (8 << 30)), Capacity: value(8 << 30), Unit: "B"},

@@ -44,6 +44,16 @@ Ein Import nimmt genau ein Ziel aus einer JSON-Datei entgegen. Vor dem Import di
 
 Das Beispiel erwartet im Prozess die Umgebungsvariablen `STEADYNET_CORE_AUTH` und `STEADYNET_CORE_PRIVACY`. Sie müssen sowohl beim Import als auch beim späteren Betrieb vorhanden sein. Für v2c wäre `STEADYNET_CORE_COMMUNITY` erforderlich. Ein Umgebungsprofil wird nur über den lokalen Dateiimport eingerichtet. Den Variableninhalt außerhalb des Projekts über die eigene Geheimnisverwaltung bereitstellen. Die JSON-Datei akzeptiert keine Passwortfelder.
 
+## Geräte und Messwerte
+
+Unter **Geräte** ein Gerät öffnen und zwischen **Ports** und **Messwerte** wechseln. Bauteile können mit der Suche nach Namen, Kategorie oder MIB gefunden werden. Bei einem Zahlenwert stehen drei Stunden, ein Tag und sieben Tage zur Wahl. Die Linie zeigt den Mittelwert, die Fläche den Bereich zwischen Minimum und Maximum. Ein Datenpunkt enthält alle erfolgreichen Messungen eines Fünf-Minuten-Intervalls. Für sieben Tage werden jeweils sechs Intervalle zusammengefasst. Der CSV-Export enthält zusätzlich die Anzahl der Messungen und UTC-Zeitstempel. Nach Neustarts bleiben echte Daten erhalten. Bei einem Ausfall werden alte Werte nicht als neue Messungen gezählt.
+
+- Auf dem lokalen Host liest SteadyNet CPU, RAM und Systemlaufwerk aus. Bei ICMP-Prüfungen werden bis zu drei Pakete je Prüfung gesendet. Der RTT-Jitter bezeichnet hier den Mittelwert der absoluten Differenzen aufeinanderfolgender Antwortzeiten und benötigt mindestens zwei Antworten.
+- IF-MIB und EtherLike-MIB liefern Portstatus, Geschwindigkeiten, MAC, MTU, Duplex und unter anderem die kumulierten FCS-Fehler. Ein fehlender Zähler bleibt unbekannt. Die Oberfläche zeigt übertragene Bit pro Sekunde, getrennt für Empfang und Versand.
+- ENTITY-MIB, ENTITY-SENSOR-MIB, HOST-RESOURCES-MIB und POWER-ETHERNET-MIB liefern je nach Gerät Chassis- und Sensorinformationen, Speicherbelegung, Prozessorauslastung und PoE-Gruppen. Werden optische RX- oder TX-Leistungen in Watt gemeldet und als solche erkannt, wird der positive Wert zusätzlich in dBm umgerechnet.
+- Bei Cisco ergänzt SteadyNet Informationen aus CISCO-PROCESS-MIB, CISCO-MEMORY-POOL-MIB, CISCO-ENVMON-MIB und CISCO-ENTITY-SENSOR-MIB. Herstellerseitige Warnungen und Ausfälle lösen Sensoralarme aus. Ein nicht bestückter Netzteilschacht gilt nicht als Störung.
+- Das automatische Profil nutzt numerische OIDs. Umfang und Bezeichnungen hängen von der jeweiligen Hardware, Firmware und SNMP-Leseansicht ab. Zusätzliche Tabellen haben begrenzte Abfragezeiten und liefern bis zu 192 Messwerte pro Ziel. Ein Testagent ersetzt die abschließende Prüfung am Gerät nicht.
+
 ## Flow-Analyse
 
 **Flows** zeigt die zehn größten Quellen, Ziele und Transport-Zielports sowie die Protokollverteilung für 5, 15 oder 60 Empfangsminuten. Im Demo-Netz sind die Werte simuliert. Bei Live-Daten ist der passive UDP-Empfänger zunächst ausgeschaltet. Desktop und Dienst kennen dieselben Startparameter. Ein lokaler Test ist mit folgendem Aufruf möglich.
@@ -79,6 +89,6 @@ Eindeutig zugeordnete IP-Adressen verlinken zum Gerät. Identische Nachrichten w
 
 Die SQLite-Datei `metrics.db` liegt unter Linux in `$XDG_CONFIG_HOME/SteadyNet` oder `~/.config/SteadyNet`, unter Windows in `%AppData%\SteadyNet`. Mit `-data <Verzeichnis>` kann eine eigene Datenablage gewählt werden. Für eine konsistente Dateisicherung beide Programme beenden und das Datenverzeichnis vollständig kopieren. Der Schlüsselbund ist separat zu sichern. Die Datenbank enthält interne Geräteinformationen und ist nicht selbst verschlüsselt. Lokale Dateiberechtigungen und Datenträgerverschlüsselung beachten.
 
-Portmessungen werden bis zu sieben Tage aufbewahrt, abgeschlossene Alarme und stündliche Erreichbarkeit rund 90 Tage. Das Änderungsprotokoll bleibt lokal gespeichert. Die Historie zeigt die letzten 200 abgeschlossenen Alarme und alle aktiven Alarme. Es gibt eine Obergrenze von 256 konfigurierten Zielen, acht gleichzeitigen Prüfungen und 512 Schnittstellen pro SNMP-Ziel. Das sind Schutzgrenzen und keine Zusicherung über den Durchsatz. Ein Intervall von 30 bis 60 Sekunden ist für den ersten Test mit einem Switch sinnvoll.
+Port- und Sensormessungen werden bis zu sieben Tage aufbewahrt, abgeschlossene Alarme und stündliche Erreichbarkeit rund 90 Tage. Das Änderungsprotokoll bleibt lokal gespeichert. Die Historie zeigt die letzten 200 abgeschlossenen Alarme und alle aktiven Alarme. Es gibt eine Obergrenze von 256 konfigurierten Zielen, acht gleichzeitigen Prüfungen und 512 Schnittstellen pro SNMP-Ziel. Das sind Schutzgrenzen und keine Zusicherung über den Durchsatz. Ein Intervall von 30 bis 60 Sekunden ist für den ersten Test mit einem Switch sinnvoll.
 
 Die Alpha ist für lokale Tests vorgesehen. Es gibt noch keine Mehrbenutzerverwaltung, keine Fernkonfiguration und keine Garantie für alle herstellerspezifischen MIBs. Ein physisches Gerät im eigenen Netz ist für die abschließende Prüfung notwendig.
