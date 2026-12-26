@@ -52,10 +52,10 @@ func migrate(db *sql.DB) error {
 	if err := db.QueryRow("PRAGMA user_version").Scan(&version); err != nil {
 		return err
 	}
-	if version > 5 {
+	if version > 6 {
 		return fmt.Errorf("unsupported schema version %d", version)
 	}
-	if version == 5 {
+	if version == 6 {
 		return nil
 	}
 	_, err := db.Exec(`BEGIN IMMEDIATE;
@@ -98,7 +98,12 @@ func migrate(db *sql.DB) error {
  PRIMARY KEY (device,sensor,unit,bucket)
  ) WITHOUT ROWID;
  CREATE INDEX IF NOT EXISTS sensor_time ON sensor_bins(bucket);
- PRAGMA user_version=5; COMMIT;`)
+ CREATE TABLE IF NOT EXISTS watch_config (
+   id INTEGER PRIMARY KEY CHECK(id=1), network TEXT NOT NULL,
+   interval INTEGER NOT NULL CHECK(interval IN (60,300,900)),
+   internet INTEGER NOT NULL CHECK(internet IN (0,1))
+ );
+ PRAGMA user_version=6; COMMIT;`)
 	return err
 }
 func (s *Store) Close() error { return s.db.Close() }

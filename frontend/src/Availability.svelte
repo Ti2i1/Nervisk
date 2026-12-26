@@ -76,7 +76,7 @@
 <style>
 .panel{padding-bottom:4px}
 .panelhead{flex-wrap:wrap;gap:12px}
-p{font-size:12px;color:var(--muted);max-width:980px;line-height:1.55;padding:0 20px 17px}
+p{font-size:12px;color:var(--muted);max-width:980px;line-height:1.55;padding:10px 12px}
 .heatmap{min-width:190px;display:flex;gap:2px;height:24px}
 .heatmap span{display:inline-block;flex:1;min-width:4px;border-radius:2px}
 .good{background:color-mix(in srgb,var(--green) 73%,var(--panel))}

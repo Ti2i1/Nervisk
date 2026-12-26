@@ -51,6 +51,7 @@ func Open(parent context.Context, dir string) (*App, error) {
 		return nil, err
 	}
 	a.wg.Go(func() { engine.Run(ctx, func(err error) { log.Printf("Measurement failed: %v", err) }) })
+	a.wg.Go(func() { engine.Watch.Run(ctx) })
 	return a, nil
 }
 func (a *App) Close() error {

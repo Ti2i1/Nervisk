@@ -15,6 +15,7 @@ import (
 	"github.com/Ti2i1/SteadyNet/internal/events"
 	"github.com/Ti2i1/SteadyNet/internal/flows"
 	"github.com/Ti2i1/SteadyNet/internal/storage"
+	"github.com/Ti2i1/SteadyNet/internal/watch"
 )
 
 const Interval = 5 * time.Second
@@ -32,6 +33,7 @@ type network struct {
 	last   map[string]core.Counter
 }
 type Engine struct {
+	Watch         *watch.Monitor
 	Syslog, Traps events.Receiver
 	FlowCollector flows.Collector
 	mu            sync.RWMutex
@@ -40,7 +42,11 @@ type Engine struct {
 }
 
 func New(store *storage.Store) (*Engine, error) {
-	e := &Engine{store: store, networks: map[string]*network{}}
+	config, err := store.WatchConfig()
+	if err != nil {
+		return nil, err
+	}
+	e := &Engine{store: store, networks: map[string]*network{}, Watch: watch.New(config)}
 	for _, mode := range []string{core.Live, core.Demo} {
 		limits, err := store.Limits(mode)
 		if err != nil {
@@ -264,13 +270,47 @@ func (e *Engine) Run(ctx context.Context, report func(error)) {
 }
 func (e *Engine) State(mode string) (core.State, error) {
 	e.mu.RLock()
-	defer e.mu.RUnlock()
 	n, ok := e.networks[mode]
 	if !ok {
+		e.mu.RUnlock()
 		return core.State{}, ErrInvalid
 	}
-	return n.state, nil
+	state := n.state
+	e.mu.RUnlock()
+	if mode == core.Demo {
+		state.Watch = watch.Demo(state.Devices, state.Time)
+	} else {
+		state.Watch = e.Watch.Snapshot()
+	}
+	return state, nil
 }
+
+func (e *Engine) ConfigureWatch(mode string, config core.WatchConfig) error {
+	if mode != core.Live {
+		return ErrInvalid
+	}
+	var storeErr error
+	err := e.Watch.Configure(config, func() error {
+		storeErr = e.store.SaveWatchConfig(config, time.Now().Unix())
+		return storeErr
+	})
+	if storeErr != nil {
+		return storeErr
+	}
+	if err != nil {
+		return fmt.Errorf("%w: %s", ErrInvalid, err)
+	}
+	return nil
+}
+
+func (e *Engine) CheckNow(mode string) error {
+	if mode != core.Live {
+		return ErrInvalid
+	}
+	e.Watch.CheckNow()
+	return nil
+}
+
 func (e *Engine) Audit(mode string) ([]storage.AuditEntry, error) {
 	if _, ok := e.networks[mode]; !ok {
 		return nil, ErrInvalid

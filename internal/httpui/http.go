@@ -65,6 +65,26 @@ func New(e *monitor.Engine, registry *monitor.Registry, assets fs.FS, host, toke
 		}
 		return true
 	}
+	mux.HandleFunc("POST /api/v1/watch", func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			Mode   string
+			Config *core.WatchConfig
+		}
+		if !decode(w, r, &in) {
+			return
+		}
+		if in.Config == nil {
+			answer(w, nil, monitor.ErrInvalid)
+			return
+		}
+		answer(w, true, e.ConfigureWatch(in.Mode, *in.Config))
+	})
+	mux.HandleFunc("POST /api/v1/watch/check", func(w http.ResponseWriter, r *http.Request) {
+		var in struct{ Mode string }
+		if decode(w, r, &in) {
+			answer(w, true, e.CheckNow(in.Mode))
+		}
+	})
 	mux.HandleFunc("POST /api/v1/ack", func(w http.ResponseWriter, r *http.Request) {
 		var in struct {
 			Mode string

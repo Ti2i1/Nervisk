@@ -35,15 +35,15 @@
  </button>
 </div>
 <style>
-.summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--gap);margin-bottom:var(--gap)}
-.kpi{--accent:var(--green);display:grid;grid-template-columns:1fr auto;text-align:left;gap:11px 6px;padding:17px 19px;transition:border-color .15s,background .15s}
+.summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--border);border:1px solid var(--border-strong);margin-bottom:var(--gap)}
+.kpi{border:0;border-radius:0;box-shadow:none;--accent:var(--green);display:grid;grid-template-columns:1fr auto;text-align:left;gap:6px;padding:10px 14px;transition:border-color .15s,background .15s}
 .kpi:hover{border-color:var(--border-strong);background:var(--hover)}
 .kpi:nth-child(2){--accent:var(--cyan)}
 .kpi:nth-child(3){--accent:var(--purple)}
 .kpi:nth-child(4){--accent:var(--amber)}
 .k-title{grid-column:span 2;color:var(--secondary);font-size:13px;font-weight:500;display:flex;align-items:center;gap:10px}
-.k-icon{color:var(--accent);background:color-mix(in srgb,var(--accent) 11%,transparent);width:30px;height:30px;display:grid;place-items:center;border-radius:8px}
-.k-value{font-size:30px;letter-spacing:-.9px;font-weight:600;line-height:1.16;font-variant-numeric:tabular-nums;white-space:nowrap}
+.k-icon{color:var(--accent);background:color-mix(in srgb,var(--accent) 11%,transparent);width:20px;height:20px;display:grid;place-items:center;border-radius:3px}
+.k-value{font-size:24px;letter-spacing:-.9px;font-weight:600;line-height:1.16;font-variant-numeric:tabular-nums;white-space:nowrap}
 .k-value span{font-size:16px;letter-spacing:-.3px;font-weight:450;color:var(--muted);margin-left:7px}
 .k-note,.blocks{font-size:12px;display:flex;gap:6px;align-items:center;align-self:end;margin-bottom:4px;white-space:nowrap}
 .k-note:not(.red,.green){color:var(--muted)}
@@ -51,7 +51,7 @@
 .blocks{gap:2px;height:17px}
 .blocks i{flex:none;height:100%;width:3px;border-radius:1px;background:var(--selected)}
 .blocks i.on{background:var(--cyan);opacity:.82}
-@media (max-width:1180px){.kpi{padding:14px}.k-value{font-size:27px}.blocks i{width:2px}.k-note{font-size:11px}}
+@media (max-width:1180px){.kpi{padding:14px}.k-value{font-size:22px}.blocks i{width:2px}.k-note{font-size:11px}}
 @media(max-width:850px){.summary{grid-template-columns:1fr 1fr}}
 @media(max-width:520px){.kpi{display:flex;flex-direction:column;gap:5px}.k-note,.blocks{align-self:start;margin:0}.k-title{font-size:12px;gap:6px}}
 </style>

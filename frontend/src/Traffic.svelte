@@ -79,7 +79,7 @@
     <b>{port.valid?units[unit(port[key])]:''}</b>
    </button>
   {/each}
-  <div class="ranges">
+  <div class="tabs ranges">
    {#each ranges as r}
     <button class={{active:!custom&&span===r.s}} onclick={()=>range(r.s)}>{r.name}</button>
    {/each}
@@ -124,7 +124,7 @@
 <style>
 .traffic{display:flex;flex-direction:column;min-width:0}
 .panelhead{gap:10px}
-.portselect{border:1px solid var(--border-strong);background:var(--button);border-radius:8px;display:flex;align-items:center;padding:7px 10px;gap:12px;cursor:pointer;position:relative;font-size:12px;min-width:0;color:var(--secondary)}
+.portselect{border:1px solid var(--border-strong);background:var(--face);border-radius:3px;display:flex;align-items:center;padding:3px 7px;gap:12px;cursor:pointer;position:relative;font-size:12px;min-width:0;color:var(--secondary)}
 .portselect:focus-within{outline:2px solid var(--cyan)}
 .portselect span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:250px}
 .portselect i{color:var(--muted);font-style:normal;padding:0 3px}
@@ -139,13 +139,13 @@
 .rx :global(svg){color:var(--cyan)}
 .tx :global(svg){color:var(--purple)}
 .metric small{font-size:10px;color:var(--muted)}
-.metric strong{font-size:26px;letter-spacing:-.9px;line-height:1.2;font-weight:600;font-variant-numeric:tabular-nums}
+.metric strong{font-size:22px;letter-spacing:-.9px;line-height:1.2;font-weight:600;font-variant-numeric:tabular-nums}
 .metric b{font-size:13px;font-weight:500;letter-spacing:-.3px}
-.ranges{margin-left:auto;display:flex;background:var(--well);padding:3px;gap:2px;border-radius:8px;align-self:center}
-.ranges button{font-size:11px;color:var(--secondary);padding:6px clamp(5px,.6vw,10px);white-space:nowrap;border-radius:5px;font-weight:500}
-.ranges button:hover{color:var(--text)}
-.ranges button.active{background:var(--selected);color:var(--text);box-shadow:0 1px 3px #0001}
-.chart{margin:29px 13px 20px;flex:1;min-height:184px;position:relative}
+.ranges{margin-left:auto}
+
+
+
+.chart{margin:29px 13px 20px;flex:1;min-height:168px;position:relative}
 .chart>.empty{position:absolute;inset:0}
 .full .chart{min-height:285px;height:calc(100vh - 575px);flex:none}
 .window{padding:10px 22px 0;color:var(--secondary);font-size:12px;gap:6px;flex-wrap:wrap}

@@ -44,8 +44,8 @@
 <style>
 .incidents{min-width:0}
 .incidents .panelhead{flex-wrap:wrap;gap:10px}
-.incident{display:flex;align-items:center;padding:15px 20px;gap:12px;border-top:1px solid var(--border)}
-.sign{flex:none;color:var(--status);width:34px;height:34px;border-radius:9px;display:grid;place-items:center;background:color-mix(in srgb,var(--status) 11%,transparent)}
+.incident{display:flex;align-items:center;padding:10px 12px;gap:12px;border-top:1px solid var(--border)}
+.sign{flex:none;color:var(--status);width:34px;height:34px;border-radius:3px;display:grid;place-items:center;background:color-mix(in srgb,var(--status) 11%,transparent)}
 .incident-link{display:block;text-align:left;min-width:0;flex:1;padding:0}
 .incident-link:hover{color:var(--cyan)}
 strong{display:block;font-weight:530;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.5}

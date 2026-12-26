@@ -198,7 +198,7 @@
  .footnote{color:var(--muted);margin:15px 0;font-size:12px}
  .setup{padding:28px;display:grid;gap:14px}
  .setup p{max-width:670px}
- code{font:13px var(--mono);padding:12px 16px;background:var(--well);border-radius:8px;width:fit-content;overflow-wrap:anywhere;max-width:100%}
+ code{font:13px var(--mono);padding:12px 16px;background:var(--well);border-radius:3px;width:fit-content;overflow-wrap:anywhere;max-width:100%}
  @media(max-width:1090px){.flow-grid{grid-template-columns:1fr}}
  @media(max-width:500px){.entry{grid-template-columns:15px minmax(0,1fr) 48px;gap:7px}.ranking{padding:0 14px 14px}.volume{gap:9px}.histogram{gap:1px}.panelhead small{text-align:left}.setup{padding:18px}}
 </style>

@@ -31,6 +31,14 @@ type Bridge struct {
 	registry *monitor.Registry
 }
 
+func (b *Bridge) ConfigureWatch(mode string, config core.WatchConfig) error {
+	return b.engine.ConfigureWatch(mode, config)
+}
+
+func (b *Bridge) CheckNow(mode string) error {
+	return b.engine.CheckNow(mode)
+}
+
 func (b *Bridge) Trend(mode, device, metric string, hours int) (core.Trend, error) {
 	return b.engine.Trend(b.ctx, mode, device, metric, hours)
 }

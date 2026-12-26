@@ -1,9 +1,10 @@
 <script lang="ts">
  import {onMount,tick} from 'svelte'
- import {LayoutDashboard,Server,Workflow,ChartSpline,ChartPie,Radar,RadioTower,Bell,ScrollText,Settings,Sun,Moon,PanelLeft,ChevronRight,ChevronDown,Search,Pause,Play,X,Database,Radio,FlaskConical,RefreshCw,SlidersHorizontal,Check,Activity,ScanLine} from '@lucide/svelte'
+ import {LayoutDashboard,Server,Workflow,ChartSpline,ChartPie,Radar,RadioTower,Bell,ScrollText,Settings,Sun,Moon,PanelLeft,ChevronDown,Search,Pause,Play,X,Radio,FlaskConical,RefreshCw,SlidersHorizontal,Check,Activity,ScanLine} from '@lucide/svelte'
  import type {Page,Mode,Snapshot,Device,Port,Alarm,Audit} from './types'
  import {api} from './api'
- import {clock,errorText,stamp} from './format'
+ import {clock,errorText,stamp,checkLabel} from './format'
+ import NetworkWatch from './NetworkWatch.svelte'
  import Summary from './Summary.svelte'
  import Neighbors from './Neighbors.svelte'
  import NetworkMap from './NetworkMap.svelte'
@@ -21,6 +22,7 @@
 
  const nav:{id:Page;name:string;title:string;icon:typeof Bell}[]=[
   {id:'overview',name:'Overview',title:'Network overview',icon:LayoutDashboard},
+  {id:'watch',name:'Network watch',title:'Network watch',icon:Radio},
   {id:'devices',name:'Devices',title:'Devices',icon:Server},
   {id:'neighbors',name:'Discovery',title:'Neighbor discovery',icon:Radar},
   {id:'map',name:'Topology',title:'Topology',icon:Workflow},
@@ -36,9 +38,9 @@
  function loadWidgets(){
   try{return {...defaults,...JSON.parse(localStorage.getItem('sn.widgets')||'{}')}}catch{return defaults}
  }
- const auditNames:Record<string,string>={ack:'Alarm acknowledged',maintenance:'Maintenance window',threshold:'Threshold changed',add:'Target added',remove:'Target removed'}
+ const auditNames:Record<string,string>={watch:'Network watch settings',ack:'Alarm acknowledged',maintenance:'Maintenance window',threshold:'Threshold changed',add:'Target added',remove:'Target removed'}
  let widgets=$state<Record<string,boolean>>(loadWidgets())
- let dark=$state(localStorage.getItem('sn.theme')!=='light')
+ let dark=$state(localStorage.getItem('sn.theme')==='dark')
  const initialMode:Mode=localStorage.getItem('sn.mode')==='live'?'live':'demo'
  let mode=$state<Mode>(initialMode)
  let page=$state<Page>('overview'),collapsed=$state(false),mobile=$state(false),paused=$state(false)
@@ -116,7 +118,7 @@
  function keyboard(e:KeyboardEvent){
   if(!ready)return
   if(e.key==='Escape')mobile=false
-  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'&&!limitDialog.open){e.preventDefault();void openSearch()}
+  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'&&!document.querySelector('dialog[open]')){e.preventDefault();void openSearch()}
  }
  function enter(e:KeyboardEvent){
   if(e.key!=='Enter')return
@@ -129,31 +131,11 @@
 
 <svelte:window onkeydown={keyboard}/>
 <div class={['shell',{collapsed,mobile}]}>
- {#if mobile}<button class="scrim" aria-label="Close navigation" onclick={()=>mobile=false}></button>{/if}
- <aside>
-  <button class="brand" onclick={()=>go('overview')} aria-label="SteadyNet overview"><img src="/mark.svg" alt="" width="34" height="34"/><span>Steady<b>Net</b></span></button>
-  <nav aria-label="Main navigation">
-   {#each nav as item,i}
-    {#if i===0||item.id==='alarms'}<div class="navlabel">{i===0?'Network':'Operations'}</div>{/if}
-    {#if item.id==='settings'}<div class="spacer"></div>{/if}
-    <button class={['navitem',{active:page===item.id}]} aria-label={item.name} aria-current={page===item.id?'page':undefined} title={item.name} onclick={()=>go(item.id)}>
-     <item.icon size={18}/><span>{item.name}</span>
-     {#if item.id==='alarms'&&unread}<b>{unread}</b>{/if}
-    </button>
-   {/each}
-  </nav>
-  <div class="sidefoot">
-   <div class={['db',error?'down':'up']}><Database size={17}/><i class="dot"></i></div>
-   <div><b>Local service</b><small>{error?'Connection failed':snapshot?'Connected':'Connecting…'}</small></div>
-   <span>v0.1</span>
-  </div>
- </aside>
- <div class="content">
   <header>
-   <button class="iconbtn" aria-label="Toggle navigation" onclick={()=>{if(window.innerWidth<=800)mobile=!mobile;else collapsed=!collapsed}}><PanelLeft size={18}/></button>
-   <i class="divider"></i>
-   <div class="breadcrumbs">Network <ChevronRight size={14}/><b>{current.name}</b></div>
-   <button class="search" aria-label="Search" onclick={openSearch}><Search size={16}/><span>Search devices and ports</span><kbd>Ctrl+K</kbd></button>
+   <button class="brand" onclick={()=>go('overview')} aria-label="SteadyNet overview">
+    <img src="/mark.svg" alt="" width="31" height="31"/><span>Steady<b>Net</b></span>
+   </button>
+   <span class="product">Network Monitor</span>
    <label class="mode">
     {#if mode==='demo'}<FlaskConical size={15}/>Demo network{:else}<Radio size={15}/>Live network{/if}
     <ChevronDown size={14}/>
@@ -162,26 +144,60 @@
      <option value="live">Live network (measured)</option>
     </select>
    </label>
-   <i class="divider"></i>
-   <button class="iconbtn" aria-label={dark?'Use light theme':'Use dark theme'} title="Switch theme" onclick={()=>dark=!dark}>{#if dark}<Sun size={18}/>{:else}<Moon size={18}/>{/if}</button>
-   <button class="iconbtn bell" aria-label="Open alarms" onclick={()=>go('alarms')}><Bell size={18}/>{#if unread}<i></i>{/if}</button>
+   <button class="title-button" aria-label={dark?'Use light theme':'Use dark theme'} title="Switch theme" onclick={()=>dark=!dark}>{#if dark}<Sun size={17}/>{:else}<Moon size={17}/>{/if}</button>
   </header>
-  <main bind:this={main}>
+  <div class="commandbar">
+   <button class="iconbtn" title="Toggle navigation" aria-label="Toggle navigation" onclick={()=>{if(window.innerWidth<=800)mobile=!mobile;else collapsed=!collapsed}}><PanelLeft size={16}/></button>
+   <i class="divider"></i>
+   <button class="btn" aria-label="Refresh" title="Refresh now" onclick={()=>refresh()}><RefreshCw size={14}/><span>Refresh</span></button>
+   <button class="btn" disabled={!snapshot} title={paused?'Resume updates':'Pause display updates'} aria-label={paused?'Resume updates':'Pause updates'} onclick={togglePause}>
+    {#if paused}<Play size={14}/><span>Resume</span>{:else}<Pause size={14}/><span>Pause</span>{/if}
+   </button>
+   <i class="divider"></i>
+   <button class="btn" aria-label="Open network watch" title="Network watch" onclick={()=>go('watch')}><Radar size={16}/><span>Network watch</span></button>
+   <button class="btn bell" aria-label="Open alarms" title="Open alarms" onclick={()=>go('alarms')}><Bell size={15}/><span>Alarms</span>{#if unread}<b>{unread}</b>{/if}</button>
+   <button class="search" aria-label="Search" onclick={openSearch}><Search size={15}/><span>Search devices and ports</span><kbd>Ctrl+K</kbd></button>
+  </div>
+  {#if mobile}<button class="scrim" aria-label="Close navigation" onclick={()=>mobile=false}></button>{/if}
+  <aside>
+   <nav aria-label="Main navigation">
+    {#each nav as item}
+     {#if item.id==='overview'||item.id==='traffic'||item.id==='alarms'||item.id==='settings'}
+      <div class="navlabel">{item.id==='overview'?'Network':item.id==='traffic'?'Analysis':item.id==='alarms'?'Operations':'System'}</div>
+     {/if}
+     <button class={['navitem',{active:page===item.id}]} aria-label={item.name} aria-current={page===item.id?'page':undefined} title={item.name} onclick={()=>go(item.id)}>
+      <item.icon size={16}/><span>{item.name}</span>
+      {#if item.id==='alarms'&&unread}<b>{unread}</b>{/if}
+     </button>
+    {/each}
+   </nav>
+   {#if snapshot}
+    <div class="connectivity">
+     <div class="navlabel">Connectivity</div>
+     <button title="View connection checks" onclick={()=>go('watch')}>
+      {#each ['gateway','dns','internet'] as check}
+       {const item=$derived(snapshot.watch[check as 'gateway'|'dns'|'internet'])}
+       <span class="row"><i class={'dot '+item.status}></i>{check==='dns'?'DNS':check==='gateway'?'Gateway':'Internet'}<small>{checkLabel[item.status]}</small></span>
+      {/each}
+     </button>
+    </div>
+   {/if}
+  </aside>
+  <div class="content">
+   <main bind:this={main}>
    <div class="inner">
     <div class="titlebar">
-     <div><h1>{current.title}</h1>
-     {#if snapshot&&page==='overview'}<div class="subtitle">{sites} {sites===1?'site':'sites'} <i>·</i> {snapshot.devices.length} Devices <i>·</i> {mode==='demo'?'Simulated data':'Local and configured targets'}</div>{/if}
+     <div class="heading"><current.icon size={21}/><h1>{current.title}</h1>
+     {#if snapshot&&page==='overview'}<div class="subtitle">{sites} {sites===1?'site':'sites'} <i>·</i> {snapshot.devices.length} {snapshot.devices.length===1?'device':'devices'} <i>·</i> {mode==='demo'?'Simulated data':'Local and configured targets'}</div>{/if}
      </div>
      <div class="actions">
       {#if page==='devices'&&snapshot&&mode==='live'}
        <Enroll {detail} devices={snapshot.devices} finished={msg=>{notify(msg);selectedDevice='';void refresh()}}/>
       {/if}
-      {#if snapshot}
-       <span class={['live',error?'down':paused?'warning':'up']}><i class="dot"></i>{error?'Disconnected':paused?'Paused':'Up to date'}</span>
-       <span class="time">{clock(snapshot.time)}</span>
-       <button class="iconbtn bordered" title={paused?'Resume updates':'Pause updates'} aria-label={paused?'Resume updates':'Pause updates'} onclick={togglePause}>{#if paused}<Play size={14}/>{:else}<Pause size={14}/>{/if}</button>
-      {/if}
-     </div>
+      {#if snapshot&&page==='overview'}
+        <button class="btn" onclick={()=>go('settings')}><SlidersHorizontal size={14}/>Customize</button>
+       {/if}
+      </div>
     </div>
     {#if error}<div class="notice row" role="alert">{error}<button class="btn" onclick={refresh}><RefreshCw size={14}/>Retry</button></div>{/if}
     {#if snapshot}
@@ -193,7 +209,9 @@
        {#if widgets.alerts}<Incidents {snapshot} {openAlarm} {ack} expand={()=>go('alarms')}/>{/if}
        {#if widgets.ports}<PortRanking {rows} {showPort} expand={()=>go('traffic')}/>{/if}
       </div>
-     {:else if page==='devices'}
+     {:else if page==='watch'}
+       <NetworkWatch {snapshot} {openDevice} live={()=>setMode('live')} finished={msg=>{notify(msg);void refresh()}}/>
+      {:else if page==='devices'}
       {#if mode==='demo'&&!detail}
        <div class="mode-note row">These devices are simulated. <button class="textbtn" onclick={()=>setMode('live')}>Switch to live data</button></div>
       {/if}
@@ -221,7 +239,7 @@
         {const target=$derived(rows.find(r=>r.port.id===entry.subject))}
         <tr><td>{stamp(entry.time)}</td><td>{auditNames[entry.action]??entry.action}</td>
         <td>{entry.action==='ack'?'Alarm #'+entry.value:target?target.device.name+' / '+target.port.name:snapshot.devices.find(d=>d.id===entry.subject)?.name??entry.subject}</td>
-        <td>{entry.action==='threshold'?entry.value+'%':entry.action==='maintenance'?(entry.value?'Until '+stamp(entry.value):'Ended'):'–'}</td></tr>
+        <td>{entry.action==='watch'&&entry.subject.includes('LAN')?entry.value/60+' min':entry.action==='threshold'?entry.value+'%':entry.action==='maintenance'?(entry.value?'Until '+stamp(entry.value):'Ended'):'–'}</td></tr>
        {/each}
        </tbody></table>
        {#if !audit.length}<div class="empty"><ScrollText size={22}/>No changes yet</div>{/if}
@@ -235,7 +253,16 @@
    </div>
   </main>
  </div>
-</div>
+ <footer>
+   <span class={['row',error?'down':snapshot?'up':'unknown']}><i class="dot"></i>{api.native()?'Desktop':'Local service'} · {error?'Disconnected':snapshot?'Connected':'Connecting…'}</span>
+   {#if snapshot}
+    <span class="status-source">{mode==='demo'?'Simulated data':'Live measurements'}</span>
+    <span class="clock">{paused?'Paused':'Updated '+clock(snapshot.time)}</span>
+    <span class="cycle">Refresh {snapshot.interval} s</span>
+   {/if}
+   <span class="version">0.1.0 Alpha</span>
+  </footer>
+ </div>
 
 <dialog bind:this={searchDialog} class="searchdialog">
  <div class="row find"><Search size={18}/><input aria-label="Find device or port" placeholder="Name, address or port" bind:value={search} bind:this={searchInput} onkeydown={enter}/><button class="iconbtn" aria-label="Close search" onclick={()=>searchDialog.close()}><X size={18}/></button></div>

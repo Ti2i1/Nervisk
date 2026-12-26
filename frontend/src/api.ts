@@ -1,6 +1,8 @@
-import type { Trend, Journal, FlowReport, Snapshot,Mode,Audit,Series,Enrollment,Report,Maintenance } from './types'
+import type { Trend, Journal, FlowReport, Snapshot,Mode,Audit,Series,Enrollment,Report,Maintenance,WatchConfig } from './types'
 
 interface Bridge{
+ ConfigureWatch:(mode:Mode,config:WatchConfig)=>Promise<void>
+ CheckNow:(mode:Mode)=>Promise<void>
  Trend:(mode:Mode,device:string,metric:string,hours:number)=>Promise<Trend>
  Journal:(mode:Mode,kind:string,severity:number,search:string)=>Promise<Journal>
  Flows:(mode:Mode,minutes:number,exporter:string)=>Promise<FlowReport>
@@ -33,6 +35,8 @@ async function request<T>(route:string,parameters:Record<string,unknown>,post=fa
  return response.json()
 }
 export const api={
+ configureWatch:(mode:Mode,config:WatchConfig)=>bridge()?.ConfigureWatch(mode,config)??request<void>('watch',{mode,config},true),
+ checkNow:(mode:Mode)=>bridge()?.CheckNow(mode)??request<void>('watch/check',{mode},true),
  trend:(mode:Mode,device:string,metric:string,hours:number)=>bridge()?.Trend(mode,device,metric,hours)??request<Trend>('trend',{mode,device,metric,hours}),
  journal:(mode:Mode,kind:string,severity:number,search:string)=>bridge()?.Journal(mode,kind,severity,search)??request<Journal>('events',{mode,kind,severity,search}),
  flows:(mode:Mode,minutes:number,exporter:string)=>bridge()?.Flows(mode,minutes,exporter)??request<FlowReport>('flows',{mode,minutes,exporter}),

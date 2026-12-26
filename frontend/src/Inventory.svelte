@@ -125,12 +125,12 @@
 .detail-title{margin-bottom:16px;flex-wrap:wrap}
 .detail-title button{margin-right:8px}
 .device-tabs{margin-bottom:14px;background:var(--panel)}
-.device{padding:21px 24px;margin-bottom:18px}
+.device{padding:13px;margin-bottom:18px}
 .summary{gap:15px;margin-bottom:24px;flex-wrap:wrap}
-.summary h2{font-size:20px;letter-spacing:-.4px}
+.summary h2{font-size:18px;letter-spacing:-.25px}
 .summary p{margin:5px 0 0;color:var(--secondary)}
 .summary .badge{margin-left:auto}
-.bigicon{width:50px;height:50px;display:grid;place-items:center;border:1px solid var(--border-strong);color:var(--cyan);border-radius:13px;background:var(--cyan-tint)}
+.bigicon{width:50px;height:50px;display:grid;place-items:center;border:1px solid var(--border-strong);color:var(--cyan);border-radius:3px;background:var(--cyan-tint)}
 dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:20px;margin:0}
 dt{color:var(--muted);font-size:12px}
 dd{color:var(--text);font-size:13px;margin:6px 0 0;overflow-wrap:anywhere;line-height:1.55}

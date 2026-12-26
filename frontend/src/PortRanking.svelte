@@ -18,11 +18,11 @@
 </section>
 <style>
 .ranking{min-width:0;padding-bottom:7px}
-.portrow{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(40px,1fr) 47px;align-items:center;gap:14px;width:100%;padding:11px 20px;text-align:left;font-size:12px}
+.portrow{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(40px,1fr) 47px;align-items:center;gap:14px;width:100%;padding:10px 12px;text-align:left;font-size:12px}
 .portrow:hover{background:var(--hover)}
 .portrow>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--secondary)}
 .portrow i{font-style:normal;color:var(--muted);padding:0 3px}
 .portrow b{text-align:right;font-size:12px;font-variant-numeric:tabular-nums;font-weight:550}
-.track{height:6px;border-radius:6px;background:var(--selected)}
+.track{height:10px;border-radius:1px;background:var(--selected)}
 .track span{display:block;border-radius:inherit;height:100%}
 </style>

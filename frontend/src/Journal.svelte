@@ -118,9 +118,9 @@
 <style>
  .panelhead,.filters{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
  .panelhead{font-size:12px}
- .filters{padding:4px 20px 16px}
+ .filters{padding:10px 12px}
  .filters select{padding:9px 12px}
- .filters label{flex:1;min-width:190px;max-width:440px;display:flex;gap:8px;align-items:center;border:1px solid var(--border-strong);color:var(--muted);background:var(--well);padding:0 10px;border-radius:8px;margin-left:auto}
+ .filters label{flex:1;min-width:190px;max-width:440px;display:flex;gap:8px;align-items:center;border:1px solid var(--border-strong);color:var(--muted);background:var(--well);padding:0 10px;border-radius:3px;margin-left:auto}
  .filters label:focus-within{border-color:var(--cyan)}
  .filters input{background:none;outline:none;border:none;flex:1;padding:9px 0;color:var(--text)}
  .info{--status:var(--cyan)}
@@ -128,9 +128,9 @@
  .message{white-space:normal;overflow-wrap:anywhere;line-height:1.55;min-width:205px;color:var(--text)}
  .name{font-weight:550;font-size:12px;color:var(--text)}
  .name:hover{color:var(--cyan)}
- p{font-size:12px;line-height:1.65;color:var(--muted);padding:15px 20px}
+ p{font-size:12px;line-height:1.65;color:var(--muted);padding:10px 12px}
  .setup{border-top:1px solid var(--border);padding:25px 20px}
  .setup p{max-width:710px;padding:12px 0;font-size:13px;color:var(--secondary)}
  code{font:12px var(--mono);overflow-wrap:anywhere}
- .setup>code{display:inline-block;padding:12px 16px;background:var(--well);border-radius:8px;max-width:100%}
+ .setup>code{display:inline-block;padding:12px 16px;background:var(--well);border-radius:3px;max-width:100%}
 </style>

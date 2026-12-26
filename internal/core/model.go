@@ -140,6 +140,7 @@ type Alarm struct {
 	Closed   int64  `json:"closed"`
 }
 type State struct {
+	Watch     WatchState    `json:"watch"`
 	Neighbors []Link        `json:"neighbors,omitempty"`
 	Windows   []Maintenance `json:"windows"`
 	Mode      string        `json:"mode"`

@@ -40,7 +40,7 @@
 </div>
 <style>
 .settings{display:grid;grid-template-columns:1fr 1fr;gap:var(--gap)}
-.panel{padding:22px}
+.panel{padding:15px}
 h2{display:flex;gap:12px;align-items:center;margin-bottom:18px}
 p{font-size:13px;color:var(--secondary);line-height:1.7;margin-bottom:17px}
 label{display:flex;align-items:center;gap:10px;padding:10px 0;cursor:pointer}

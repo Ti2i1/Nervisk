@@ -1,36 +1,23 @@
-# SteadyNet · Projektstand
+# SteadyNet · Project status
 
-Diese Datei und die Git-Historie sind die Übergabe zwischen Arbeitssitzungen. Vor dem Fortsetzen zuerst den aktuellen Arbeitsbaum prüfen. Änderungen anderer Mitwirkender erhalten.
+**0.1.0 alpha** · [Getting started](docs/QUICKSTART.md) · [Build instructions](README.md#build-from-source)
 
-## Entscheidungen
+## Available
 
-- Eigenständige Desktop-Anwendung mit Go, Svelte 5, TypeScript und Wails 2. Linux und Windows, später weitere Plattformen nach Bedarf.
-- SQLite im WAL-Modus für lokale Installationen. Echte Messdaten und die Simulation sichtbar und technisch trennen.
-- Nur explizit konfigurierte Ziele und lokale Schnittstellen überwachen. Keine automatischen Schreibzugriffe auf Geräte. Keine Zugangsdaten im Repository.
-- Quellcode unter MIT. SteadyNet ist der Arbeitsname. Keine Zugehörigkeit zu ähnlich benannten Projekten.
+- 🟢 **Continuous monitoring** — Scheduled target polling, passive neighbor refresh, opt-in LAN echo checks, gateway, DNS and HTTPS checks.
+- 🔵 **Desktop and service** — Windows and Linux, Wails 2, local browser access and a shared English console with light and dark themes.
+- 🟣 **Telemetry** — Interface counters, seven-day sensor trends, ICMP jitter, optics, power, cooling and selected Cisco profiles.
+- 🟠 **Operations** — LLDP/CDP matching, availability reports, maintenance, alarms, flow analysis, syslog, SNMPv1/v2c traps and exports.
 
-## Arbeitsliste
+## Open work
 
-- [x] Lokales Git-Projekt, Go- und Frontend-Abhängigkeiten
-- [x] Zeitreihen, Zählerdifferenzen, Alarme und lokaler Kollektor
-- [x] Simuliertes Netz mit Portdaten, Topologie und Geräteprofilen
-- [x] Desktop, optionaler lokaler Dienst und Bedienoberfläche
-- [x] SNMP und Dienstprüfungen für konfigurierte Ziele
-- [x] LLDP- und CDP-Nachbarliste, getrennte Konfliktansicht und CSV-Exporte für Inventar und Ports
-- [x] Tests, erste Pakete und Betriebsanleitung
-- [x] NetFlow v5/v9, IPFIX und sFlow v5 mit Top Talkers, Filterung und CSV
-- [ ] Ressourcen- und Langzeittests an größeren Installationen
-- [x] Syslog, SNMPv1/v2c-Traps und wiederholte Meldungen im Ereignisprotokoll
-- [ ] Benachrichtigungen, SNMPv3-Traps und Eskalation
-- [x] Sensorprofile für Standards und Cisco, optische Messwerte, PoE und Hardwarezustände mit Verlauf
-- [ ] Abgleich mit physischen Geräten und zusätzliche Herstellerprofile
-- [ ] Versionsvergleich für Konfigurationen und gesicherte Geräteverwaltung
-- [ ] GitHub-Remote prüfen, Quellcode veröffentlichen, wenn verfügbar
+- Validate device profiles on physical switches and measure long-running resource use at larger sites.
+- Expand vendor coverage, notification routing, escalation and SNMPv3 trap support.
+- Evaluate configuration history and device management workflows.
+- Repeat native desktop checks on physical ARM64 hardware.
 
-## Überprüfung
+## Implementation
 
-Die native Linux-Oberfläche unter x64, der Dienst unter Linux x64 und unter ARM64-Emulation sowie die Oberfläche im lokalen Browser wurden ausgeführt. Die Windows-Programme und die Desktop-Variante für Linux ARM64 wurden querkompiliert. Tests mit physischer Netzwerkhardware, Windows und echten ARM-Platinen bleiben offen.
+`internal/core` defines the shared data model. `internal/collector` polls individual targets. `internal/watch` maintains the LAN and connection checks. `internal/monitor` coordinates measurements, alarm transitions and history. `internal/storage` owns SQLite persistence. The desktop bridge and local HTTP service share the Svelte client in `frontend/src`.
 
-Die erste Testreihe umfasst Persistenz, lokale SNMPv2c- und HTTP-Testdienste, TLS-Ablehnung, die vier Flow-Formate mit synthetischen Telegrammen, echte UDP-Übermittlung auf Loopback und Go-Race-Tests. Auf dem Linux-Testsystem zeigten die Desktop-App und die beiden WebKit-Prozesse in einer Momentaufnahme rund 259 MiB PSS. Das war die Übersicht mit neun Demo-Geräten und 40 Ports. Daraus lässt sich keine garantierte Obergrenze ableiten.
-
-Das GitHub-Ziel ist `Ti2i1/SteadyNet`. Zum Zeitpunkt der ersten Pakete hatte der GitHub-Zugang keine Berechtigung zur Repository-Erstellung. Vor einer Veröffentlichung den tatsächlichen Remote-Stand prüfen.
+Results from simulated devices demonstrate workflows. Use measurements from your network for operational decisions.

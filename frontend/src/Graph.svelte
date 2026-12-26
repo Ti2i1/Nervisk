@@ -76,6 +76,7 @@
   {/each}
   {#each Array(n+1) as _,i}
    {const time=$derived(series.start+i*span/n)}
+   <line x1={x(time)} x2={x(time)} y1={plot.top} y2={y(0)} stroke="var(--grid)" stroke-dasharray="2 3"/>
    <text x={x(time)} y={height-5} text-anchor={i===0?'start':i===n?'end':'middle'}>{span>=172800?date(time):clock(time,span<600)}</text>
   {/each}
   {#each (['rx','tx'] as const) as key}
@@ -121,7 +122,7 @@
 svg{display:block;cursor:crosshair;overflow:visible}
 text,.unit{font-size:11px;fill:var(--muted);color:var(--muted);font-variant-numeric:tabular-nums}
 .unit{position:absolute;left:1px;top:-15px;font-size:10px}
-.tooltip{position:absolute;top:15px;padding:12px;width:160px;background:var(--elevated);border:1px solid var(--border-strong);border-radius:8px;box-shadow:var(--shadow);pointer-events:none;font-size:12px}
+.tooltip{position:absolute;top:15px;padding:12px;width:160px;background:var(--elevated);border:1px solid var(--border-strong);border-radius:3px;box-shadow:var(--shadow);pointer-events:none;font-size:12px}
 .tooltip div{display:flex;justify-content:space-between;margin-top:8px;font-variant-numeric:tabular-nums}
 .nodata{position:absolute;inset:30% 0 auto;text-align:center;background:var(--panel);padding:14px;color:var(--muted)}
 </style>

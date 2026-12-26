@@ -85,9 +85,9 @@
 </section>
 <style>
  .panelhead,.toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
- p{font-size:12px;line-height:1.55;color:var(--secondary);max-width:950px;padding:0 20px 16px}
- .toolbar{padding:0 20px 16px}
- .toolbar label{flex:1;min-width:190px;max-width:370px;margin-left:auto;padding:0 10px;border:1px solid var(--border-strong);color:var(--muted);background:var(--well);border-radius:8px}
+ p{font-size:12px;line-height:1.55;color:var(--secondary);max-width:950px;padding:10px 12px}
+ .toolbar{padding:10px 12px}
+ .toolbar label{flex:1;min-width:190px;max-width:370px;margin-left:auto;padding:0 10px;border:1px solid var(--border-strong);color:var(--muted);background:var(--well);border-radius:3px}
  .toolbar label:focus-within{border-color:var(--cyan)}
  .toolbar input{background:none;border:none;outline:none;padding:9px 0;flex:1;color:var(--text)}
  .new{--status:var(--cyan)}

@@ -35,7 +35,7 @@
    return Math.abs(v)<.001?num(v*1e6,1)+' µW':num(v*1000,2)+' mW'
   }
   const digits=short?Math.min(5,Math.max(1,-Math.floor(Math.log10(Math.max(.000001,(stats.hi-stats.lo)/4))))):s.unit==='rpm'?0:s.unit==='°C'||s.unit==='%'?1:2
-  return num(v,digits)+' '+(s.unit??'')
+  return num(v,digits)+(s.unit==='%'?'':' ')+(s.unit??'')
  }
  let stats=$derived.by(()=>{
   if(!points.length)return {min:0,max:0,mean:0,lo:0,hi:1}
@@ -164,7 +164,7 @@
 <style>
  .instruments{display:grid;grid-template-columns:minmax(265px,33%) minmax(0,1fr);overflow:hidden;margin-bottom:18px}
  .picker{border-right:1px solid var(--border)}
- label{display:flex;align-items:center;gap:8px;color:var(--muted);background:var(--well);padding:0 12px;border:1px solid var(--border);border-radius:8px;margin:16px}
+ label{display:flex;align-items:center;gap:8px;color:var(--muted);background:var(--well);padding:0 12px;border:1px solid var(--border);border-radius:3px;margin:16px}
  label:focus-within{border-color:var(--cyan)}
  input{border:none;background:none;outline:none;color:var(--text);flex:1;padding:10px 0}
  .choices{max-height:448px;overflow:auto;scrollbar-color:var(--border-strong) transparent}
@@ -187,7 +187,7 @@
  .trend{width:100%;position:relative}
  svg{display:block;touch-action:pan-y}
  svg text{font:11px Inter,sans-serif;fill:var(--muted);font-variant-numeric:tabular-nums}
- .tip{position:absolute;top:15px;display:grid;gap:6px;min-width:151px;pointer-events:none;background:var(--elevated);border:1px solid var(--border-strong);font-size:12px;padding:12px;border-radius:9px;box-shadow:var(--shadow)}
+ .tip{position:absolute;top:15px;display:grid;gap:6px;min-width:151px;pointer-events:none;background:var(--elevated);border:1px solid var(--border-strong);font-size:12px;padding:12px;border-radius:3px;box-shadow:var(--shadow)}
  .range-stats{margin-top:16px;border-top:1px solid var(--border);padding-top:15px}
  .range-stats div{flex:1;min-width:90px;font-size:15px;font-weight:550}
  .range-stats small{margin-bottom:5px;font-weight:420}
