@@ -95,7 +95,7 @@ func (r *Registry) schedule(t core.Target) {
 	if t.Parent != "" {
 		initial.Links = []core.Link{{From: t.Parent, To: t.ID, Source: "Konfiguration"}}
 	}
-	if err := r.engine.Apply(initial, time.Now(), interval); err != nil {
+	if err := r.engine.stage(initial, interval); err != nil {
 		log.Printf("target initialization: %v", err)
 	}
 	r.wg.Go(func() {
@@ -264,47 +264,4 @@ func (e *Engine) remove(t core.Target) error {
 	}
 	n.state.Alarms = a
 	return nil
-}
-
-func (n *network) rebuildLinks() {
-	names := map[string]string{}
-	add := func(name, id string) {
-		k := strings.ToLower(strings.TrimSpace(name))
-		if k == "" {
-			return
-		}
-		if v, ok := names[k]; ok && v != id {
-			names[k] = ""
-			return
-		}
-		names[k] = id
-	}
-	for _, d := range n.state.Devices {
-		add(d.Name, d.ID)
-		add(d.Address, d.ID)
-		for _, detail := range d.Details {
-			if detail.Label == "Systemname" {
-				add(detail.Value, d.ID)
-			}
-		}
-	}
-	links := []core.Link{}
-	seen := map[[2]string]bool{}
-	for _, d := range n.state.Devices {
-		for _, link := range n.links[d.ID] {
-			if link.Source != "Konfiguration" {
-				link.To = names[strings.ToLower(link.To)]
-			}
-			if link.To == "" || link.From == link.To {
-				continue
-			}
-			k := [2]string{min(link.From, link.To), max(link.From, link.To)}
-			if seen[k] {
-				continue
-			}
-			seen[k] = true
-			links = append(links, link)
-		}
-	}
-	n.state.Links = links
 }

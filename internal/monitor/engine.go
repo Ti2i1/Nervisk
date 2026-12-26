@@ -87,6 +87,22 @@ func (e *Engine) Tick(ctx context.Context, now time.Time) error {
 		return err
 	}
 	n.state.Links = links
+	n.state.Neighbors = demoNeighbors(devices, links)
+	return nil
+}
+
+// An initial placeholder is visible immediately but is not a measurement.
+func (e *Engine) stage(r core.Reading, interval time.Duration) error {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	n := e.networks[core.Live]
+	d := r.Device
+	d.Interval = int(interval / time.Second)
+	if err := e.publish(n, []core.Device{d}, time.Now().Unix(), false); err != nil {
+		return err
+	}
+	n.links[d.ID] = r.Links
+	n.rebuildLinks()
 	return nil
 }
 

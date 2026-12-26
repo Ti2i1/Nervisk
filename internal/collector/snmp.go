@@ -205,30 +205,8 @@ func readSNMP(ctx context.Context, t core.Target, s core.Secret) core.Reading {
 		add("Software", textValue(row[10]))
 		break
 	}
-	neighbors := func(root, method string, index int) {
-		_ = walk(ctx, c, root, 128, func(p snmp.SnmpPDU) {
-			id := strings.Split(strings.TrimPrefix(p.Name, root+"."), ".")
-			if len(id) <= index {
-				return
-			}
-			name := textValue(p)
-			if name == "" {
-				return
-			}
-			// LLDP local port numbers are not necessarily IF-MIB indexes.
-			port := ""
-			if method == "CDP" {
-				port = t.ID + ":" + id[index]
-			}
-			r.Links = append(r.Links, core.Link{From: t.ID, To: name, Port: port, Source: method})
-			add(method+" · "+id[index], name)
-		})
-	}
-	neighbors(lldpNames, "LLDP", 1)
 	cisco := strings.HasPrefix(strings.TrimPrefix(object, "."), "1.3.6.1.4.1.9.") || strings.Contains(strings.ToLower(d.Vendor), "cisco")
-	if cisco {
-		neighbors(cdpNames, "CDP", 0)
-	}
+	r.Links = snmpNeighbors(ctx, c, d, cisco)
 	profiles(ctx, c, &d, parts, cisco)
 	r.Device = d
 	return r

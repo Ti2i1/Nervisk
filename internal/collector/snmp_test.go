@@ -55,10 +55,16 @@ func TestSNMPv2Loopback(t *testing.T) {
 			{Name: entity + ".11.1", Type: snmp.OctetString, Value: []byte("DEMO0001")},
 			{Name: entity + ".13.1", Type: snmp.OctetString, Value: []byte("Lab-9500")},
 		},
-		lldpNames:      {{Name: lldpNames + ".123.4.1", Type: snmp.OctetString, Value: []byte("access-1")}},
-		cdpNames:       {{Name: cdpNames + ".4.3", Type: snmp.OctetString, Value: []byte("access-2")}},
-		ethernetDuplex: {{Name: ethernetDuplex + ".4", Type: snmp.Integer, Value: 3}},
-		ethernetFCS:    {{Name: ethernetFCS + ".4", Type: snmp.Counter32, Value: uint32(13)}},
+		lldpLocal:       {{Name: lldpLocal + ".4", Type: snmp.OctetString, Value: []byte("Uplink")}},
+		lldpManagement:  {{Name: lldpManagement + ".123.4.1.1.4.192.0.2.7", Type: snmp.Integer, Value: 2}},
+		lldpRemote:      {{Name: lldpRemote + ".123.4.1", Type: snmp.OctetString, Value: []byte("Gi0/2")}},
+		cdpCache + ".3": {{Name: cdpCache + ".3.4.3", Type: snmp.Integer, Value: 1}},
+		cdpCache + ".4": {{Name: cdpCache + ".4.4.3", Type: snmp.OctetString, Value: []byte{192, 0, 2, 8}}},
+		cdpCache + ".7": {{Name: cdpCache + ".7.4.3", Type: snmp.OctetString, Value: []byte("Fa0/22")}},
+		lldpNames:       {{Name: lldpNames + ".123.4.1", Type: snmp.OctetString, Value: []byte("access-1")}},
+		cdpNames:        {{Name: cdpNames + ".4.3", Type: snmp.OctetString, Value: []byte("access-2")}},
+		ethernetDuplex:  {{Name: ethernetDuplex + ".4", Type: snmp.Integer, Value: 3}},
+		ethernetFCS:     {{Name: ethernetFCS + ".4", Type: snmp.Counter32, Value: uint32(13)}},
 		ciscoSensors: {
 			{Name: ciscoSensors + ".1.2", Type: snmp.Integer, Value: 8},
 			{Name: ciscoSensors + ".2.2", Type: snmp.Integer, Value: 9},
@@ -127,5 +133,11 @@ func TestSNMPv2Loopback(t *testing.T) {
 
 	if d.Ports[0].Duplex != "Vollduplex" || d.Ports[0].FCSErrors == nil || *d.Ports[0].FCSErrors != 13 || len(d.Sensors) != 4 || d.Sensors[3].ID != "network/latency" || *d.Sensors[0].Value != 32 || *d.Sensors[1].Capacity != 1000 || *d.Sensors[2].Value != 42.1 {
 		t.Fatal(d.Ports, d.Sensors)
+	}
+
+	for _, link := range r.Links {
+		if link.Port != "test:4" || link.Local != "Uplink" || (link.Source == "LLDP" && (link.Address != "192.0.2.7" || link.Remote != "Gi0/2")) || (link.Source == "CDP" && (link.Address != "192.0.2.8" || link.Remote != "Fa0/22")) {
+			t.Fatal(link)
+		}
 	}
 }

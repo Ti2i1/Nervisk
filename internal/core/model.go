@@ -40,10 +40,15 @@ type Detail struct {
 	Value string `json:"value"`
 }
 type Link struct {
-	From   string `json:"from"`
-	To     string `json:"to"`
-	Port   string `json:"port"`
-	Source string `json:"source"`
+	Name     string `json:"name,omitempty"`
+	Address  string `json:"address,omitempty"`
+	Local    string `json:"local,omitempty"`
+	Remote   string `json:"remote,omitempty"`
+	Conflict bool   `json:"conflict,omitempty"`
+	From     string `json:"from"`
+	To       string `json:"to"`
+	Port     string `json:"port"`
+	Source   string `json:"source"`
 }
 type Port struct {
 	FCSErrors *uint64 `json:"fcsErrors,omitempty"`
@@ -135,13 +140,14 @@ type Alarm struct {
 	Closed   int64  `json:"closed"`
 }
 type State struct {
-	Windows  []Maintenance `json:"windows"`
-	Mode     string        `json:"mode"`
-	Time     int64         `json:"time"`
-	Interval int           `json:"interval"`
-	Devices  []Device      `json:"devices"`
-	Links    []Link        `json:"links"`
-	Alarms   []Alarm       `json:"alarms"`
+	Neighbors []Link        `json:"neighbors,omitempty"`
+	Windows   []Maintenance `json:"windows"`
+	Mode      string        `json:"mode"`
+	Time      int64         `json:"time"`
+	Interval  int           `json:"interval"`
+	Devices   []Device      `json:"devices"`
+	Links     []Link        `json:"links"`
+	Alarms    []Alarm       `json:"alarms"`
 }
 type Reading struct {
 	Device   Device
