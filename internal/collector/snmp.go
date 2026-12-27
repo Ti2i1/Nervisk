@@ -140,6 +140,7 @@ func readSNMP(ctx context.Context, t core.Target, s core.Secret) core.Reading {
 	r := core.Reading{Device: d, Counters: map[string]core.Counter{}}
 	c := session(ctx, t, s)
 	if err := c.Connect(); err != nil {
+		r.Device.Failure = transportFailure(err)
 		r.Device.Message = "SNMP connection failed"
 		return r
 	}
@@ -147,7 +148,18 @@ func readSNMP(ctx context.Context, t core.Target, s core.Secret) core.Reading {
 	start := time.Now()
 	packet, err := c.Get([]string{system + ".1.0", system + ".2.0", system + ".3.0", system + ".5.0"})
 	if err != nil || packet == nil || packet.PDUType != snmp.GetResponse || packet.Error != snmp.NoError || len(packet.Variables) != 4 {
-		r.Device.Message = "SNMP query failed. Check the target, permissions and SNMP version."
+		switch {
+		case errors.Is(err, snmp.ErrUnknownUsername), errors.Is(err, snmp.ErrWrongDigest), errors.Is(err, snmp.ErrDecryption), packet != nil && (packet.Error == snmp.NoAccess || packet.Error == snmp.AuthorizationError):
+			r.Device.Status, r.Device.Failure, r.Device.Message = "unknown", "auth", "SNMP access denied"
+		case err != nil:
+			r.Device.Failure = transportFailure(err)
+			if errors.Is(err, snmp.ErrMaxRetriesExceeded) {
+				r.Device.Failure = "timeout"
+			}
+			r.Device.Message = "SNMP query failed. Check the target, permissions and SNMP version."
+		default:
+			r.Device.Status, r.Device.Failure, r.Device.Message = "unknown", "unknown", "Invalid SNMP response"
+		}
 		return r
 	}
 	d.Latency = milliseconds(time.Since(start))

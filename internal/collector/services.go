@@ -21,22 +21,45 @@ import (
 func baseDevice(t core.Target) core.Device {
 	return core.Device{ID: t.ID, Name: t.Name, Address: t.Host, Site: t.Site, Source: strings.ToUpper(t.Protocol), Kind: "service", Model: strings.ToUpper(t.Protocol), Status: "unknown", Details: []core.Detail{}, Ports: []core.Port{}}
 }
+
+// Adapter is the read-only protocol boundary. Implementations must honor
+// cancellation, return bounded readings and keep credentials out of results.
+type Adapter func(context.Context, core.Target, core.Secret) core.Reading
+
+var adapters = map[string]Adapter{
+	"snmp": readSNMP,
+	"http": serviceAdapter, "https": serviceAdapter,
+	"icmp": serviceAdapter, "tcp": serviceAdapter,
+}
+
+func serviceAdapter(ctx context.Context, t core.Target, _ core.Secret) core.Reading {
+	return core.Reading{Device: checkService(ctx, t)}
+}
+
+func transportFailure(err error) string {
+	var timeout net.Error
+	if errors.Is(err, context.DeadlineExceeded) || (errors.As(err, &timeout) && timeout.Timeout()) {
+		return "timeout"
+	}
+	if errors.Is(err, context.Canceled) {
+		return "unknown"
+	}
+	return "offline"
+}
+
 func Poll(ctx context.Context, t core.Target, secret core.Secret) core.Reading {
-	d := baseDevice(t)
-	r := core.Reading{Device: d}
-	if err := t.Validate(); err != nil {
-		r.Device.Message = "Invalid target configuration"
-		return r
+	adapter, ok := adapters[t.Protocol]
+	if err := t.Validate(); err != nil || !ok {
+		d := baseDevice(t)
+		d.Failure, d.Message = "invalid", "Invalid target configuration"
+		return core.Reading{Device: d}
 	}
-	if t.Protocol == "snmp" {
-		if err := secret.Validate(t); err != nil {
-			r.Device.Message = "Missing SNMP credentials"
-			return r
-		}
-		r = readSNMP(ctx, t, secret)
-	} else {
-		r.Device = checkService(ctx, t)
+	if err := secret.Validate(t); err != nil {
+		d := baseDevice(t)
+		d.Failure, d.Message = "auth", "Missing or invalid credentials"
+		return core.Reading{Device: d}
 	}
+	r := adapter(ctx, t, secret)
 	if r.Device.Latency != nil {
 		addSensor(&r.Device, core.Sensor{ID: "network/latency", Name: "Response time", Category: "network", Source: r.Device.Source, Unit: "ms", Value: r.Device.Latency})
 	}
@@ -63,6 +86,7 @@ func checkService(ctx context.Context, t core.Target) core.Device {
 	case "tcp":
 		c, err := (&net.Dialer{}).DialContext(ctx, "tcp", hostPort)
 		if err != nil {
+			d.Failure = transportFailure(err)
 			d.Message = "TCP connection failed"
 			return d
 		}
@@ -85,9 +109,11 @@ func checkService(ctx context.Context, t core.Target) core.Device {
 		client := &http.Client{Transport: transport, Timeout: 5 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 		res, err := client.Do(req)
 		if err != nil {
+			d.Failure = transportFailure(err)
 			d.Message = "HTTP connection failed"
 			var certErr *tls.CertificateVerificationError
 			if errors.As(err, &certErr) {
+				d.Failure = "tls"
 				d.Message = "TLS certificate verification failed"
 			}
 			return d
@@ -100,12 +126,18 @@ func checkService(ctx context.Context, t core.Target) core.Device {
 			d.Details = append(d.Details, core.Detail{Label: "Certificate expires", Value: res.TLS.PeerCertificates[0].NotAfter.UTC().Format("02 Jan 2006 15:04 UTC")})
 		}
 		if res.StatusCode < 200 || res.StatusCode >= 400 {
+			d.Failure = "service"
+			if res.StatusCode == http.StatusUnauthorized || res.StatusCode == http.StatusForbidden {
+				d.Status = "unknown"
+				d.Failure = "auth"
+			}
 			d.Message = fmt.Sprintf("HTTP status %d", res.StatusCode)
 			return d
 		}
 	case "icmp":
 		addresses, err := net.DefaultResolver.LookupIPAddr(ctx, t.Host)
 		if err != nil || len(addresses) == 0 {
+			d.Failure = transportFailure(err)
 			d.Message = "DNS lookup failed"
 			return d
 		}
@@ -139,6 +171,7 @@ func checkService(ctx context.Context, t core.Target) core.Device {
 			addSensor(&d, core.Sensor{ID: "network/jitter", Name: "RTT jitter", Category: "network", Source: "ICMP", Unit: "ms", Value: milliseconds(jitter / time.Duration(len(s.Rtts)-1)), Note: "Mean absolute difference between consecutive round-trip times"})
 		}
 		if s.PacketsRecv == 0 {
+			d.Failure = "timeout"
 			return d
 		}
 		d.Latency = milliseconds(s.AvgRtt)

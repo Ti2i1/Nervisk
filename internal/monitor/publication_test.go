@@ -48,3 +48,33 @@ func TestBatchPublicationIsAtomic(t *testing.T) {
 		t.Fatal("failed batch changed state")
 	}
 }
+
+func TestAuthAlarmAndStaleSnapshots(t *testing.T) {
+	e := open(t)
+	now := time.Now()
+	apply := func(status, reason string) {
+		d := core.Device{ID: "sensor", Name: "test", Status: status, Failure: reason, NextPoll: now.Unix() + 30}
+		if err := e.Apply(core.Reading{Device: d}, now, Interval); err != nil {
+			t.Fatal(err)
+		}
+	}
+	apply("unknown", "auth")
+	apply("unknown", "auth")
+	apply("unknown", "unknown")
+	s, _ := e.State(core.Live)
+	if len(s.Alarms) != 1 || s.Alarms[0].Rule != "auth" || s.Alarms[0].Closed != 0 {
+		t.Fatal(s.Alarms)
+	}
+	apply("up", "")
+	s, _ = e.State(core.Live)
+	if len(s.Alarms) != 1 || s.Alarms[0].Closed == 0 {
+		t.Fatal(s.Alarms)
+	}
+	v := 4.0
+	original := core.Device{Status: "up", NextPoll: 20, Interval: 5, Ports: []core.Port{{Status: "up", Point: core.Point{Valid: true}}}, Sensors: []core.Sensor{{Status: "up", Value: &v}}}
+	copy := original
+	markStale(&copy, 51)
+	if copy.Failure != "stale" || copy.Ports[0].Valid || copy.Sensors[0].Value != nil || !original.Ports[0].Valid || original.Sensors[0].Value == nil {
+		t.Fatal("stale snapshot isolation")
+	}
+}

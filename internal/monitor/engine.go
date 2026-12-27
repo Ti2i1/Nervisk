@@ -251,6 +251,11 @@ func (e *Engine) publish(n *network, devices []core.Device, ts int64, record boo
 			}
 		}
 		d.Maintenance = n.inMaintenance(d.ID, ts)
+		if !d.Maintenance && d.Failure == "auth" && !n.active[key{d.ID, "", "auth"}] {
+			changes = append(changes, core.Decision{Breach: true, Alarm: core.Alarm{Device: d.ID, Rule: "auth", Severity: "warning", Message: "Check credentials or access permissions"}})
+		} else if (d.Status == "up" || d.Status == "warning") && n.active[key{d.ID, "", "auth"}] {
+			changes = append(changes, core.Decision{Clear: true, Alarm: core.Alarm{Device: d.ID, Rule: "auth"}})
+		}
 		for _, c := range core.Evaluate(*d) {
 			if d.Maintenance && c.Breach {
 				continue
@@ -331,6 +336,12 @@ func (e *Engine) networkState(mode string) (core.State, error) {
 	// incoming measurement. Published device slices remain immutable.
 	state.Devices = slices.Clone(state.Devices)
 	e.mu.RUnlock()
+	if mode == core.Live {
+		now := time.Now().Unix()
+		for i := range state.Devices {
+			markStale(&state.Devices[i], now)
+		}
+	}
 	return state, nil
 }
 
@@ -498,4 +509,24 @@ findPort:
 		out.Points, err = e.store.History(ctx, port, start, end, step)
 	}
 	return out, err
+}
+
+// markStale operates on the reader's copy. A delayed or failed commit cannot
+// keep old values looking live. Staleness by itself never resolves an alarm.
+func markStale(d *core.Device, now int64) {
+	if d.NextPoll == 0 || now <= d.NextPoll+max(30, int64(d.Interval)) {
+		return
+	}
+	d.Status, d.Failure, d.Message = "unknown", "stale", "No recent measurement"
+	d.Latency = nil
+	d.Ports = slices.Clone(d.Ports)
+	for i := range d.Ports {
+		d.Ports[i].Status = "unknown"
+		d.Ports[i].Point = core.Point{Time: d.Ports[i].Time}
+	}
+	d.Sensors = slices.Clone(d.Sensors)
+	for i := range d.Sensors {
+		d.Sensors[i].Status = "unknown"
+		d.Sensors[i].Value = nil
+	}
 }

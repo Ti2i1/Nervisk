@@ -15,6 +15,7 @@ export interface Port extends Point{fcsErrors?:number;
  status:Status;errors:number;discards:number;threshold:number
 }
 export interface Device{sensors?:Sensor[];maintenance:boolean;
+ failure?:string;lastAttempt?:number;nextPoll?:number;
  id:string;name:string;site:string;kind:string;address:string;vendor:string;model:string;
  status:Status;source:string;interval:number;lastSeen:number;uptime:number;latency:number|null;
  details:{label:string;value:string}[];ports:Port[];message?:string

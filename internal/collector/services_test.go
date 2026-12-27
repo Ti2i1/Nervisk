@@ -49,3 +49,22 @@ func TestChecks(t *testing.T) {
 		}
 	}
 }
+
+func TestAuthIsDistinctFromOffline(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusForbidden) }))
+	defer srv.Close()
+	host, port, _ := net.SplitHostPort(srv.Listener.Addr().String())
+	n, _ := strconv.Atoi(port)
+	target := core.Target{ID: "test", Name: "test", Protocol: "http", Host: host, Port: uint16(n), Interval: 5}
+	d := Poll(t.Context(), target, core.Secret{}).Device
+	if d.Status != "unknown" || d.Failure != "auth" || d.LastSeen == 0 {
+		t.Fatal(d)
+	}
+	target.Protocol, target.Version = "snmp", "2c"
+	if Poll(t.Context(), target, core.Secret{}).Device.Failure != "auth" {
+		t.Fatal("missing SNMP credentials reported as offline")
+	}
+	if transportFailure(context.DeadlineExceeded) != "timeout" {
+		t.Fatal("deadline misclassified")
+	}
+}
