@@ -4,6 +4,7 @@
 
 The development line keeps the SteadyNet application identifiers and existing data paths. The operating model and resource limits are documented in the [quick start](docs/QUICKSTART.md).
 
+- Updated the desktop and web console to show Nervisk, with new screenshots of the built-in demo in both themes. Existing installations keep their file and credential paths.
 - Moved data ownership into the service. Added `steadyctl`, private TLS sessions, read-only browser access, one-time launch links, automatic reconnects and a verified online backup and offline restore workflow.
 - Replaced one timer and goroutine per target with a bounded worker pool and a shared deadline queue. Added backoff, cancellation, failure classification, admission control and committed-result counters.
 - Batched measurement writes and moved full inventory copies to readers. Kept published snapshots stable across failed writes.
@@ -18,4 +19,4 @@ Schema 6 from the 0.1 line upgrades to schema 8. Keep a closed pre-upgrade copy 
 
 ## 0.1.0-alpha · SteadyNet
 
-The [archived source release](https://github.com/Ti2i1/SteadyNet/releases/tag/v0.1.0-alpha) preserves the [original feature set](docs/releases/v0.1.0-alpha.md). The last pre-foundation main commit is `e932ee38f74416eb74fa5795552c55e632bbd911`. It includes the Wails desktop application, optional loopback service, monitoring and discovery, flows, events, scoped device API and opt-in AI summary. Its original limits are documented in the [baseline](docs/foundation/BASELINE.md).
+The [archived source release](https://github.com/Ti2i1/Nervisk/releases/tag/v0.1.0-alpha) preserves the [original feature set](docs/releases/v0.1.0-alpha.md). The last pre-foundation main commit is `e932ee38f74416eb74fa5795552c55e632bbd911`. It includes the Wails desktop application, optional loopback service, monitoring and discovery, flows, events, scoped device API and opt-in AI summary. Its original limits are documented in the [baseline](docs/foundation/BASELINE.md).

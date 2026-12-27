@@ -15,7 +15,7 @@ Open **Integrations** to check device API availability and inspect the AI snapsh
 ## Network watch
 
 1. Open **Network watch**. The local neighbor cache refreshes every 15 seconds. Cached addresses may be stale.
-2. Select an authorized private IPv4 network and a 1, 5 or 15 minute interval. SteadyNet checks the local /24 portion of a larger subnet or the full smaller subnet, excluding the adapter, network and broadcast addresses.
+2. Select an authorized private IPv4 network and a 1, 5 or 15 minute interval. Nervisk checks the local /24 portion of a larger subnet or the full smaller subnet, excluding the adapter, network and broadcast addresses.
 3. Choose whether to check Internet access. Select **Start checks**. Settings persist across restarts. Use **Check now** for a fresh reading or **Stop checks** to return to passive discovery.
 
 Gateway checks use ICMP on the selected adapter. Internet checks use the system DNS resolver and an HTTPS request to www.google.com/generate_204 every 30 seconds. A redirect or unexpected response may indicate a captive portal. A failed check can also mean the endpoint is blocked. Missing DNS results leave HTTPS status unknown.

@@ -29,7 +29,7 @@
 <dialog bind:this={dialog}>
  <form onsubmit={e=>{e.preventDefault();void save()}}>
   <h2>Maintenance · {device.name}</h2>
-  <p>Monitoring continues during maintenance. SteadyNet suppresses new alarms and excludes these checks from availability. Existing alarms stay open.</p>
+  <p>Monitoring continues during maintenance. Nervisk suppresses new alarms and excludes these checks from availability. Existing alarms stay open.</p>
   {#if existing}<p class="purple">Current window from {stamp(existing.start)} to {stamp(existing.end)}. Saving will replace this window.</p>{/if}
   <label><input type="checkbox" bind:checked={now}/>Start now</label>
   {#if !now}<label>Start time<input type="datetime-local" required bind:value={start}/></label>{/if}

@@ -61,7 +61,7 @@
     {:else}
      <details>
       <summary>Enable the device API</summary>
-      <p>Generate a key with <code>steadynetd -generate-key</code>. Set it in <code>STEADYNET_DEVICE_ROOM1_KEY</code> and start SteadyNet with these options for a local test.</p>
+      <p>Generate a key with <code>steadynetd -generate-key</code>. Set it in <code>STEADYNET_DEVICE_ROOM1_KEY</code> and start Nervisk with these options for a local test.</p>
       <pre>-api 127.0.0.1:9740 -api-devices room1</pre>
       <p>For a LAN address, also set <code>-api-cert</code> and <code>-api-key-file</code>. See docs/INTEGRATIONS.md for key generation and setup.</p>
      </details>
@@ -77,10 +77,10 @@
     {#if info.provider}
      <p>Send this snapshot to <strong>{info.provider}</strong> using <strong>{info.model}</strong>. The provider may charge for this request. Previews expire after five minutes.</p>
     {:else}
-     <p>Use an external provider that supports the OpenAI Chat Completions format. SteadyNet sends a snapshot to the provider only when you request an analysis.</p>
+     <p>Use an external provider that supports the OpenAI Chat Completions format. Nervisk sends a snapshot to the provider only when you request an analysis.</p>
      <details>
       <summary>Configure a provider</summary>
-      <p>Set these environment variables on the computer running SteadyNet and restart it.</p>
+      <p>Set these environment variables on the computer running Nervisk and restart it.</p>
       <dl>
        <dt>STEADYNET_AI_URL</dt><dd>Full HTTPS chat completions endpoint</dd>
        <dt>STEADYNET_AI_MODEL</dt><dd>Model ID from the provider</dd>

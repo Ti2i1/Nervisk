@@ -42,7 +42,7 @@
   {/each}
  </section>
  <section class="panel">
-  <h2><Monitor size={18}/>SteadyNet</h2>
+  <h2><Monitor size={18}/>Nervisk</h2>
   <dl>
    <dt>Version</dt><dd>0.2.0 development</dd>
    <dt>Interface</dt><dd>{api.native()?'Desktop · Wails':'Local service · Browser'}</dd>

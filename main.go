@@ -33,7 +33,7 @@ func (b *Bridge) Request(method, route, body string) (string, error) {
 }
 
 func (b *Bridge) SaveCSV(content string) (bool, error) {
-	path, err := wr.SaveFileDialog(b.ctx, wr.SaveDialogOptions{Title: "Export readings", DefaultFilename: "SteadyNet.csv", Filters: []wr.FileFilter{{DisplayName: "CSV", Pattern: "*.csv"}}})
+	path, err := wr.SaveFileDialog(b.ctx, wr.SaveDialogOptions{Title: "Export readings", DefaultFilename: "Nervisk.csv", Filters: []wr.FileFilter{{DisplayName: "CSV", Pattern: "*.csv"}}})
 	if err != nil || path == "" {
 		return false, err
 	}
@@ -59,15 +59,18 @@ func main() {
 			log.Fatal(err)
 		}
 	}
+	if err = wails.Run(desktopOptions(client)); err != nil {
+		log.Print(err)
+	}
+}
+
+func desktopOptions(client *control.Client) *options.App {
 	b := &Bridge{client: client}
-	err = wails.Run(&options.App{
-		Title: "SteadyNet", Width: 1480, Height: 940, MinWidth: 960, MinHeight: 660,
+	return &options.App{
+		Title: "Nervisk · Network Monitor", Width: 1480, Height: 940, MinWidth: 960, MinHeight: 660,
 		BackgroundColour: options.NewRGB(12, 17, 27),
 		Linux:            &linux.Options{Icon: icon, ProgramName: "SteadyNet", WebviewGpuPolicy: linux.WebviewGpuPolicyNever},
 		AssetServer:      &assetserver.Options{Assets: frontend.Assets()},
 		Bind:             []any{b}, OnStartup: func(ctx context.Context) { b.ctx = ctx },
-	})
-	if err != nil {
-		log.Print(err)
 	}
 }

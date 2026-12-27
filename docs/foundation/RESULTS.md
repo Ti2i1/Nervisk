@@ -33,7 +33,7 @@ The comparison rejects incomplete coverage, a different scenario matrix, inconsi
 
 ## Endurance
 
-A separate 24-hour run of the scheduler milestone `43ebcb7` started on 2026-12-27 at 14:11 UTC. Its isolated configuration uses 10 devices, 8 ports each, a 30-second polling interval and 10 synthetic flows per second. At 8,701 seconds the progress record showed 2,910 polls, 86,980 sent and received records, no reported errors and a peak of 19 goroutines. **In progress at this checkpoint.** This earlier build does not exercise the later persistent flow archive, CLI or shared service.
+A separate 24-hour run of the scheduler milestone `43ebcb7` started on 2026-12-27 at 14:11 UTC. Its isolated configuration uses 10 devices, 8 ports each, a 30-second polling interval and 10 synthetic flows per second. At 28,910 seconds the progress record showed 9,637 polls, 286,402 sent and received records, no reported errors, a peak of 51 goroutines and a peak RSS of 93.5 MiB. **In progress at this checkpoint.** This earlier build does not exercise the later persistent flow archive, CLI or shared service.
 
 ```sh
 python tests/load.py --case 10 8 30 10 --seconds 86400 > soak.jsonl

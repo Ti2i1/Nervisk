@@ -5,21 +5,26 @@
 <p align="center"><b>Local network monitoring for Windows and Linux</b></p>
 
 <p align="center">
-  <a href="https://github.com/Ti2i1/SteadyNet/actions/workflows/foundation.yml"><img alt="Foundation checks" src="https://github.com/Ti2i1/SteadyNet/actions/workflows/foundation.yml/badge.svg?branch=main"></a>
+  <a href="https://github.com/Ti2i1/Nervisk/actions/workflows/foundation.yml"><img alt="Foundation checks" src="https://github.com/Ti2i1/Nervisk/actions/workflows/foundation.yml/badge.svg?branch=main"></a>
   <a href="STATUS.md"><img alt="0.2.0 development" src="https://img.shields.io/badge/0.2.0-foundation-2563eb"></a>
   <a href="docs/foundation/PROFILES.md"><img alt="Local first" src="https://img.shields.io/badge/data-local%20SQLite-00a5bf"></a>
   <a href="docs/INTEGRATIONS.md"><img alt="Optional device API" src="https://img.shields.io/badge/device%20API-optional-0caf80"></a>
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-334155"></a>
 </p>
 
-**Nervisk** is the next development line of SteadyNet. Find out which device stopped responding, whether traffic changed on a switch port and whether an outage affects the gateway, DNS or Internet access. The service runs locally. No account, external AI service or Internet access is required to monitor a LAN.
+**Nervisk** monitors your network from one local service. See which device stopped responding, how traffic changed on a switch port and whether an outage affects the gateway, DNS or Internet access. The desktop app, browser and CLI share the same data. You can monitor a LAN offline without a cloud account.
 
-[Quick start](docs/QUICKSTART.md) · [Build](#build-from-source) · [Service and CLI](docs/MANAGEMENT.md) · [Resource profiles](docs/foundation/PROFILES.md) · [Feature matrix](STATUS.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [0.1 archive](https://github.com/Ti2i1/SteadyNet/releases/tag/v0.1.0-alpha)
+[Quick start](docs/QUICKSTART.md) · [Build](#build-from-source) · [Service and CLI](docs/MANAGEMENT.md) · [Resource profiles](docs/foundation/PROFILES.md) · [Feature matrix](STATUS.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [0.1 archive](https://github.com/Ti2i1/Nervisk/releases/tag/v0.1.0-alpha)
 
-![SteadyNet console showing a simulated network, port traffic, topology and open alarms](docs/overview.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/overview-dark.png">
+  <img src="docs/overview.png" width="100%" alt="Nervisk dashboard with simulated port traffic, a nine-device topology, two alarms and port utilization">
+</picture>
+
+<p align="center"><a href="docs/overview.png">Light theme</a> · <a href="docs/overview-dark.png">Dark theme</a> · <a href="docs/network-watch.png">Network watch</a> · <a href="docs/flows.png">Flows</a> · <a href="docs/integrations.png">Integrations</a></p>
 
 > [!IMPORTANT]
-> **0.2 is in development.** The current executables, data directory and credential entries retain the SteadyNet name. Back up the entire closed data directory and the OS credential store before upgrading. Database upgrades are transactional. An older executable cannot open the newer schema.
+> **0.2 is in development.** Nervisk keeps the original SteadyNet executable names, data directory and credential entries for compatibility. Back up the entire closed data directory and the OS credential store before upgrading. Database upgrades are transactional. An older executable cannot open the newer schema.
 
 ## Foundation changes
 
@@ -35,7 +40,7 @@ The admission ceiling is not a hardware rating. In a 16-second Windows simulatio
 
 ## Start monitoring
 
-1. Keep `SteadyNet`, `steadynetd` and `steadyctl` together. Launch **SteadyNet**. The first session opens a simulated network. Select a port and drag across its graph to zoom.
+1. Keep `SteadyNet`, `steadynetd` and `steadyctl` together. Open Nervisk by running `SteadyNet.exe` on Windows or `./SteadyNet` on Linux. The first session opens a simulated network. Select a port and drag across its graph to zoom.
 2. Select **Live network** in the top bar. Open **Network watch**, choose an authorized local adapter and scan interval, and select **Start checks**.
 3. Choose **Add target** beside a discovered host to give it a name and a dedicated check. Open **Devices** for sensors, maintenance and individual thresholds.
 

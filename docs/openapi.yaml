@@ -1,14 +1,14 @@
 openapi: 3.1.0
 info:
-  title: SteadyNet Device API
+  title: Nervisk Device API
   version: 1.0.0
   description: |
     Optional device listener, independent of the management console.
     Point your client at the configured private HTTPS address.
     Send the key in the Authorization header. Query parameters are rejected.
 servers:
-  - url: https://steadynet.example:9740
-    description: Replace with the TLS name and port of your SteadyNet host
+  - url: https://nervisk.example:9740
+    description: Replace with the TLS name and port of your Nervisk host
 security:
   - bearerKey: []
 paths:

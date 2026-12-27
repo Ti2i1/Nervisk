@@ -34,6 +34,8 @@ def run(browser, url, directory, port):
     button = lambda name: page.get_by_role("button", name=name, exact=True)
     label = lambda name: page.get_by_label(name, exact=True)
     page.goto(url)
+    expect(page).to_have_title("Nervisk · Network Monitor")
+    expect(button("Nervisk overview")).to_have_text("Nervisk")
     expect(page.locator("h1")).to_have_text("Network overview")
     page.wait_for_selector(".graph path")
     assert "#" not in page.url

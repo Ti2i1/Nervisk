@@ -158,8 +158,8 @@
 <svelte:window onkeydown={keyboard}/>
 <div class={['shell',{collapsed,mobile}]}>
   <header>
-   <button class="brand" onclick={()=>go('overview')} aria-label="SteadyNet overview">
-    <img src="/mark.png" alt="" width="31" height="31"/><span>Steady<b>Net</b></span>
+   <button class="brand" onclick={()=>go('overview')} aria-label="Nervisk overview">
+    <img src="/mark.png" alt="" width="34" height="34"/><span>Nervisk</span>
    </button>
    <span class="product">Network Monitor</span>
    <label class="mode">

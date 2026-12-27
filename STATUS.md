@@ -22,7 +22,7 @@ This page describes the 0.2 development line. **Ready** means a specific path ha
 | Configuration management | ⚪ Missing | Terminal, backups of device configurations, diffs, approval and rollback. Device monitoring stays read-only. |
 | Streaming and distributed collection | ⚪ Missing | gNMI, streaming adapters, independent site collectors, plugin SDK and delegated device management. |
 | Infrastructure adapters | ⚪ Missing | Proxmox, Docker, VMware and Hyper-V. |
-| Continuous integration | 🟢 Ready | [Windows x64, Linux x64 and Linux ARM64](https://github.com/Ti2i1/SteadyNet/actions/workflows/foundation.yml) run the Go tests and build the desktop. Windows ARM64 is cross-compiled. Linux x64 also runs the race detector, fuzz smoke tests and Chromium. |
+| Continuous integration | 🟢 Ready | [Windows x64, Linux x64 and Linux ARM64](https://github.com/Ti2i1/Nervisk/actions/workflows/foundation.yml) run the Go tests and build the desktop. Windows ARM64 is cross-compiled. Linux x64 also runs the race detector, fuzz smoke tests and Chromium. |
 | Hardware and endurance | 🔵 Unverified | Physical ESP32, SFPs, switches, 4 GB ARM boards, native ARM64 desktop behavior and sustained high-rate exporters require testing. A cross-build is compile evidence only. |
 
 ## Ordered backlog

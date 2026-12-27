@@ -82,7 +82,7 @@
   <section class="panel setup">
    <Radio size={25} class="cyan"/>
    <h2>Flow receiver is off</h2>
-   <p>To receive NetFlow v5 or v9, IPFIX or sFlow v5 over UDP, start SteadyNet with a local address and a list of allowed senders.</p>
+   <p>To receive NetFlow v5 or v9, IPFIX or sFlow v5 over UDP, start Nervisk with a local address and a list of allowed senders.</p>
    <code>-flows 127.0.0.1:2055 -exporters 127.0.0.1</code>
    <p>This example accepts local packets only. For a switch, use the local management address and the source IP of the switch. Restrict unencrypted UDP traffic to a trusted network.</p>
   </section>
@@ -155,7 +155,7 @@
     </section>
    </div>
    <p class="footnote">Rankings show up to ten entries per group, based on receipt time. The current minute is still in progress.
-    {#if report.total.sampled}SteadyNet scales sFlow traffic by the reported sampling rate and uses the reported counts for NetFlow and IPFIX.{/if}
+    {#if report.total.sampled}Nervisk scales sFlow traffic by the reported sampling rate and uses the reported counts for NetFlow and IPFIX.{/if}
     {#if !exporter&&report.exporters.length>1}Multiple exporters may report the same traffic.{/if}
    </p>
   {/if}

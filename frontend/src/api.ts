@@ -80,7 +80,7 @@ export const api={
   if(native)return native.SaveCSV(data)
   const a=document.createElement('a')
   a.href=URL.createObjectURL(new Blob([data],{type:'text/csv;charset=utf-8'}))
-  a.download='SteadyNet-'+filename+'.csv'
+  a.download='Nervisk-'+filename+'.csv'
   a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
   return true
  }

@@ -1,6 +1,6 @@
 # Device API and AI analysis
 
-[SteadyNet](../README.md) · [OpenAPI 3.1](openapi.yaml) · [Quick start](QUICKSTART.md)
+[Nervisk](../README.md) · [OpenAPI 3.1](openapi.yaml) · [Quick start](QUICKSTART.md)
 
 Both integrations are optional. Supply device flags and AI environment variables to the single service that owns the data directory. The desktop can forward flags when starting a new service. Restart the owner to apply changes. See [management](MANAGEMENT.md) for local client roles.
 
@@ -8,7 +8,7 @@ Both integrations are optional. Supply device flags and AI environment variables
 | --- | --- | --- |
 | ESP32 or another sensor node | One secret per device ID | Read aggregate live status and upload its own measurements |
 | Dashboard or external analysis tool | Separate read-only status key | Read aggregate live status |
-| External AI provider | Provider key held by SteadyNet | Receive a user-approved snapshot and return text |
+| External AI provider | Provider key held by Nervisk | Receive a user-approved snapshot and return text |
 
 ## Try a device on the local computer
 
@@ -45,7 +45,7 @@ Remove-Variable headers
 ## Connect an ESP32 over a LAN
 
 1. Choose a stable lowercase ID, such as `room1`. Generate a unique key with `steadynetd -generate-key` and provision the same key on the device and in the host's `STEADYNET_DEVICE_ROOM1_KEY` environment variable. Save it in your secret manager. Generating a new value at every launch would disconnect the device.
-2. Install a TLS certificate and private key on the SteadyNet host. The certificate must cover the name or IP used by the client. Configure the client with the issuing CA and a valid clock for certificate verification.
+2. Install a TLS certificate and private key on the Nervisk host. The certificate must cover the name or IP used by the client. Configure the client with the issuing CA and a valid clock for certificate verification.
 3. Start the service with the host's actual private IP. Restrict the port to intended clients using the host firewall.
 
 ```sh
@@ -83,7 +83,7 @@ Send a JSON object up to 1,024 bytes with one or more distinct numeric fields. S
 | `rssiDbm` | dBm | −150 to 0 |
 | `freeHeapBytes` | bytes | 0 to 4,294,967,296, whole numbers only |
 
-The key selects the sender. SteadyNet assigns timestamps and units. It records sensor history for seven days. A sender starts as unknown. After 90 seconds without a report, the next watchdog check marks it offline and opens an availability alarm unless it is in maintenance. The watchdog runs every five seconds. The next valid report restores the device and resolves the alarm. A missed report can also mean a lost connection or a rejected request.
+The key selects the sender. Nervisk assigns timestamps and units. It records sensor history for seven days. A sender starts as unknown. After 90 seconds without a report, the next watchdog check marks it offline and opens an availability alarm unless it is in maintenance. The watchdog runs every five seconds. The next valid report restores the device and resolves the alarm. A missed report can also mean a lost connection or a rejected request.
 
 Example status response from the device API, which always uses live data even when the console displays the demo network.
 
@@ -97,7 +97,7 @@ For errors, inspect the HTTP code and JSON `error` field. Fix invalid data (400)
 
 ## External AI provider
 
-Choose a provider supporting HTTPS Chat Completions with Bearer authentication, system and user messages, `max_tokens` and a non-streaming `choices[0].message.content` response. Set these variables on the host running SteadyNet.
+Choose a provider supporting HTTPS Chat Completions with Bearer authentication, system and user messages, `max_tokens` and a non-streaming `choices[0].message.content` response. Set these variables on the host running Nervisk.
 
 | Environment variable | Value |
 | --- | --- |
@@ -107,6 +107,6 @@ Choose a provider supporting HTTPS Chat Completions with Bearer authentication, 
 
 Restart the monitoring service and open **Integrations → AI analysis** from the desktop or an operator session. Check the provider, model and snapshot, then select **Send for analysis**. Start in demo mode to test the workflow with simulated data. The provider may charge for each request. Clear all three variables and restart to disable it.
 
-SteadyNet sends a fixed instruction plus the exact JSON preview. The data consists of counts, check states, timestamps and the source mode. Device names, IP and MAC addresses, sensor readings, alarm text and logs stay local. The provider receives the connection metadata associated with an HTTPS request. Review its retention policy before using live data.
+Nervisk sends a fixed instruction plus the exact JSON preview. The data consists of counts, check states, timestamps and the source mode. Device names, IP and MAC addresses, sensor readings, alarm text and logs stay local. The provider receives the connection metadata associated with an HTTPS request. Review its retention policy before using live data.
 
 The preview is frozen for up to five minutes. Each preview can be used once. Only one request runs at a time, with a 35-second timeout, no redirects and no automatic retries. Responses appear as plain text in the console. They cannot trigger actions. Verify the advice against actual measurements.
