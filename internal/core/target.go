@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 )
 
 // Target is safe to persist. Secrets are a separate, write-only input.
@@ -55,6 +56,12 @@ func HostOK(host string) bool {
 	return true
 }
 func (t *Target) Validate() error {
+	// A JSON round trip must preserve the exact target and path.
+	for _, value := range []string{t.ID, t.Name, t.Host, t.Site, t.Protocol, t.Path, t.Version, t.User, t.Profile, t.Parent} {
+		if !utf8.ValidString(value) {
+			return errors.New("target fields must be valid UTF-8")
+		}
+	}
 	t.Name = strings.TrimSpace(t.Name)
 	t.Site = strings.TrimSpace(t.Site)
 	t.Host = strings.TrimSpace(t.Host)
