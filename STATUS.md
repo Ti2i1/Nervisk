@@ -1,25 +1,35 @@
-# SteadyNet · Project status
+# Nervisk · Feature matrix
 
-**0.1.0 alpha** · [Getting started](docs/QUICKSTART.md) · [Build instructions](README.md#build-from-source)
+[Quick start](docs/QUICKSTART.md) · [Architecture](docs/foundation/DECISIONS.md) · [Baseline](docs/foundation/BASELINE.md) · [Resource profiles](docs/foundation/PROFILES.md)
 
-## Available
+This page describes the 0.2 development line. **Ready** means a specific path has automated or recorded local evidence. **Partial** means only part of the stated scope exists. **Unverified** identifies a deployment or hardware claim that needs independent testing.
 
-- 🟢 **Continuous monitoring** — Scheduled target polling, passive neighbor refresh, opt-in LAN echo checks, gateway, DNS and HTTPS checks.
-- 🔵 **Desktop and service** — Windows and Linux, Wails 2, local browser access and a shared English console with light and dark themes.
-- 🟣 **Telemetry** — Interface counters, seven-day sensor trends, ICMP jitter, optics, power, cooling and selected Cisco profiles.
-- 🟠 **Operations** — LLDP/CDP matching, availability reports, maintenance, alarms, flow analysis, syslog, SNMPv1/v2c traps and exports.
-- 🟦 **Integrations** — Separate device API with scoped keys, sender availability, sensor trends and on-demand AI analysis of aggregate status.
+## Current implementation
 
-## Open work
+| Area | State | Evidence and limits |
+| --- | --- | --- |
+| Local collection and periodic checks | 🟢 Ready | Local counters, passive neighbors, opt-in gateway, DNS and HTTPS checks. See `internal/watch` and `internal/collector`. |
+| Scheduler | 🟢 Ready | A deadline queue, fixed workers, admission limits, backoff, timeout and shutdown tests in `internal/monitor`. |
+| Configuration and database ownership | 🟢 Ready | OS locks reject a second process. Schema upgrades, failed migrations and verified backup and restore run against isolated files in `internal/storage`. |
+| Historical measurements | 🟢 Ready | Weighted hourly port aggregates, sensor bins, hourly availability and type-specific retention. The chart UI still offers a subset of the API ranges. |
+| Flow receivers | 🟢 Ready | Synthetic NetFlow v5/v9, IPFIX and sFlow v5 coverage. The most recent hour can be restored. Older summaries retain totals by exporter. A hard stop can lose unflushed records. |
+| Discovery and inventory | 🟡 Partial | Private IPv4 discovery on a selected local segment up to /24. No comprehensive IPv6 discovery, VLAN, MAC, ARP or routing table inventory. |
+| Device and service checks | 🟡 Partial | ICMP, HTTP(S), TCP, SNMP v1/v2c/v3 and connectivity checks. Per-target DNS, SSH, WMI, Redfish and IPMI remain open. |
+| Profiles, topology and sensors | 🟡 Partial | Configured links, LLDP/CDP reconciliation, port counters, selected hardware, optical and PoE sensors. Vendor and physical coverage varies. |
+| Operations and reporting | 🟡 Partial | Syslog, v1/v2c traps, maintenance, availability, alarms and audit records. SNMPv3 traps, correlation, notification routing, SLA and capacity reports remain open. |
+| Desktop, service and management | 🟡 Partial | Wails and a loopback console exist. Sharing one running daemon between native clients, the browser and a CLI is the next integration step. |
+| Device API and external AI | 🟡 Partial | Separate sender and status keys. Optional provider requests use a reviewed summary. No hardware or provider credentials are needed for tests. |
+| Configuration management | ⚪ Missing | Terminal, backups of device configurations, diffs, approval and rollback. Device monitoring stays read-only. |
+| Streaming and distributed collection | ⚪ Missing | gNMI, streaming adapters, independent site collectors, plugin SDK and delegated device management. |
+| Infrastructure adapters | ⚪ Missing | Proxmox, Docker, VMware and Hyper-V. |
+| Hardware and endurance | 🔵 Unverified | Physical ESP32, SFPs, switches, 4 GB ARM boards, native ARM64 desktop behavior and sustained high-rate exporters require testing. A cross-build is compile evidence only. |
 
-- Validate the device API on physical ESP32 hardware and verify the selected AI provider with a user-approved test snapshot.
-- Validate device profiles on physical switches and measure long-running resource use at larger sites.
-- Expand vendor coverage, notification routing, escalation and SNMPv3 trap support.
-- Evaluate configuration history and device management workflows.
-- Repeat native desktop checks on physical ARM64 hardware.
+## Ordered backlog
 
-## Implementation
+1. **Shared service and recovery.** Keep one collector running while native and web clients disconnect. Provide a local CLI for status, health and safe backup operations. Keep management private.
+2. **Verification and releases.** Gate changes with Windows, Linux, ARM64 build checks, race tests, malformed packet cases, reconnect tests and repeatable load runs. Record hardware results separately.
+3. **Secure integrations.** Add replay protection, sender timestamps, optional client certificates and role boundaries. Require explicit scopes for multi-site access.
+4. **Protocol coverage.** Validate device profiles on hardware before expanding discovery and adding new collectors. Preserve unknown readings across outages.
+5. **Operations and automation.** Build on event correlation, SLA, notifications and audit trails. Require a preview, authorization, approval and recovery plan before device writes.
 
-`internal/core` defines the shared data model. `internal/collector` polls individual targets. `internal/watch` maintains the LAN and connection checks. `internal/monitor` coordinates measurements, alarm transitions and history. `internal/storage` owns SQLite persistence. `internal/integration` handles the device listener and manual AI analysis. The desktop bridge and local HTTP service share the Svelte client in `frontend/src`.
-
-Results from simulated devices demonstrate workflows. Use measurements from your network for operational decisions.
+The [changelog](CHANGELOG.md) distinguishes checked-in changes from published releases.

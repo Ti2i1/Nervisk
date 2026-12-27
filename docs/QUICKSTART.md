@@ -1,4 +1,4 @@
-# SteadyNet 0.1 · Quick start
+# Nervisk 0.2 · Quick start
 
 ## Launch
 
@@ -59,7 +59,7 @@ Select a port, drag across a time interval to zoom and enable **Previous period*
 
 The example accepts local packets only. For a switch, configure the local management address and permitted exporter addresses. Restrict UDP to a trusted network. NetFlow v5, v9 and IPFIX use reported delta octets. Templates for v9 and IPFIX need source, destination and delta octets and expire after 30 minutes. sFlow v5 estimates volume from sampled headers. Multiple exporters may count the same traffic. Use the exporter filter to isolate one source.
 
-The rolling hour uses receipt time and resets at restart. Each minute tracks up to 2,048 combinations of exporter, format, addresses, protocol and destination port. The receiver accepts up to 2,000 datagrams per second, each up to 9,216 bytes. Reported drops exclude losses before the receiver. Export CSV for rankings and minute totals.
+The rolling hour uses receipt time. The service checkpoints changed minute buckets every 15 seconds and flushes once more on a clean shutdown. An abrupt stop may lose data since the last successful checkpoint. Older archive entries contain exporter totals without endpoint rankings. Each minute tracks up to 2,048 combinations of exporter, format, addresses, protocol and destination port. The receiver accepts up to 2,000 datagrams per second, each up to 9,216 bytes. Reported drops exclude losses before the receiver. Export CSV for rankings and minute totals.
 
 ## Events
 
@@ -75,4 +75,6 @@ For SNMPv1/v2c traps, add `-traps 127.0.0.1:1162` and supply a separate STEADYNE
 
 By default, metrics.db lives in the SteadyNet folder under the user configuration directory. Override it with `-data`. Use a separate directory per running instance. Stop the application and service before copying the whole directory for backup. Back up the credential store separately. Protect the unencrypted SQLite files with local permissions and disk encryption.
 
-Port and sensor data are retained for seven days. Closed alarms and hourly availability are retained for approximately 90 days. The console lists all open and the latest 200 closed alarms. The service supports up to 256 configured targets, eight concurrent target checks and 512 interfaces per SNMP target. Validate the alpha on your hardware before relying on its readings.
+The standard profile keeps seven days of raw port and sensor readings, 30 days of port history including hourly aggregates, 24 hours of flow totals and 90 days of closed alarms and hourly availability. The console lists all open and the latest 200 closed alarms. There are up to 1,000 configured targets, eight concurrent checks by default and up to 512 interfaces per SNMP target. Select a [resource profile](foundation/PROFILES.md) and test your own hardware.
+
+The management API requires console authentication. Use `GET /api/v1/health` for queue occupancy, service health, free space and write failures. Use `GET /api/v1/flow-history?start=…&end=…` for persisted non-empty arrival minutes. Supply inclusive Unix seconds spanning at most 1,440 minute buckets. The optional `exporter` filter takes a single IP address. Device API keys cannot access these routes.

@@ -1,22 +1,40 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="frontend/public/mark.png">
-    <img src="docs/steadynet.png" width="230" alt="SteadyNet — Stable Networks">
-  </picture>
+  <img src="frontend/public/mark.png" width="100" alt="">
+</p>
+<h1 align="center">Nervisk</h1>
+<p align="center"><b>Local network monitoring for Windows and Linux</b></p>
+
+<p align="center">
+  <a href="STATUS.md"><img alt="0.2.0 development" src="https://img.shields.io/badge/0.2.0-foundation-2563eb"></a>
+  <a href="docs/foundation/PROFILES.md"><img alt="Local first" src="https://img.shields.io/badge/data-local%20SQLite-00a5bf"></a>
+  <a href="docs/INTEGRATIONS.md"><img alt="Optional device API" src="https://img.shields.io/badge/device%20API-optional-0caf80"></a>
+  <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-334155"></a>
 </p>
 
-![Alpha](https://img.shields.io/badge/version-0.1.0%20alpha-e29221) ![Go](https://img.shields.io/badge/Go-1.27.5+-007d9c?logo=go&logoColor=white) ![Svelte](https://img.shields.io/badge/Svelte-5-e34b24?logo=svelte&logoColor=white) ![SQLite](https://img.shields.io/badge/storage-SQLite-25649a?logo=sqlite) [![MIT](https://img.shields.io/badge/license-MIT-218553)](LICENSE)
+**Nervisk** is the next development line of SteadyNet. Find out which device stopped responding, whether traffic changed on a switch port and whether an outage affects the gateway, DNS or Internet access. The service runs locally. No account, external AI service or Internet access is required to monitor a LAN.
 
-**SteadyNet** is a desktop network monitor with an optional loopback web service. Check which devices respond, trace a busy port, and distinguish a local gateway problem from a failed DNS or HTTPS check. SteadyNet stores measurements in a local SQLite database.
+[Quick start](docs/QUICKSTART.md) · [Build](#build-from-source) · [Resource profiles](docs/foundation/PROFILES.md) · [Feature matrix](STATUS.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
 
-[Quick start](docs/QUICKSTART.md) · [Device API & AI](docs/INTEGRATIONS.md) · [OpenAPI](docs/openapi.yaml) · [Build from source](#build-from-source) · [Project status](STATUS.md) · [Contributing](CONTRIBUTING.md)
+![SteadyNet console showing a simulated network, port traffic, topology and open alarms](docs/overview.png)
 
-![Network overview with simulated traffic, topology and open alarms](docs/overview.png)
+> [!IMPORTANT]
+> **0.2 is in development.** The current executables, data directory and credential entries retain the SteadyNet name. Back up the entire closed data directory and the OS credential store before upgrading. Database upgrades are transactional. An older executable cannot open the newer schema.
+
+## Foundation changes
+
+| Area | What changed on `main` |
+| --- | --- |
+| 🔵 Polling | Up to 1,000 configured targets, 1–32 workers, one outstanding check per device, deadlines and retry backoff. |
+| 🟢 Reliability | One database owner per file, consistent online backup and restore support in the storage layer, a low-disk reserve and authenticated service health. |
+| 🟣 History | Seven days of raw port data and 30 days of total history by default. Older readings use hourly weighted averages. |
+| 🟠 Flows | Recent rankings survive restarts. The standard profile retains per-exporter minute totals for 24 hours. Packet payloads are never archived. |
+
+The admission ceiling is not a hardware rating. Compare the [baseline measurements](docs/foundation/BASELINE.md) with your own workload using `python tests/load.py`. The [architecture decisions](docs/foundation/DECISIONS.md) explain the choice of Go, Wails, Svelte and SQLite.
 
 ## Start monitoring
 
 1. Launch **SteadyNet**. The first session opens a simulated network. Select a port and drag across its graph to zoom.
-2. Select **Live network** in the top bar. Open **Network watch**, choose a local adapter and scan interval, and select **Start checks**.
+2. Select **Live network** in the top bar. Open **Network watch**, choose an authorized local adapter and scan interval, and select **Start checks**.
 3. Choose **Add target** beside a discovered host to give it a name and a dedicated check. Open **Devices** for sensors, maintenance and individual thresholds.
 
 | View | What it shows |
@@ -94,4 +112,4 @@ go test ./...
 go vet ./...
 ```
 
-Browser and receiver tests are described in [Contributing](CONTRIBUTING.md). SteadyNet is an independent project licensed under the [MIT License](LICENSE).
+Browser and receiver tests are described in [Contributing](CONTRIBUTING.md). Nervisk is an independent project licensed under the [MIT License](LICENSE).

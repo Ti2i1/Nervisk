@@ -1,0 +1,20 @@
+# Changelog
+
+## 0.2.0 development · Nervisk foundation
+
+The development line keeps the SteadyNet application identifiers and existing data paths. The operating model and resource limits are documented in the [quick start](docs/QUICKSTART.md).
+
+- Replaced one timer and goroutine per target with a bounded worker pool and a shared deadline queue. Added backoff, cancellation, failure classification, admission control and committed-result counters.
+- Batched measurement writes and moved full inventory copies to readers. Kept published snapshots stable across failed writes.
+- Added cross-process storage ownership, versioned schema changes, integrity-checked backup and restore functions, two read-only reporting connections and a configurable free-space reserve.
+- Added weighted hourly port history, per-type retention and durable flow minutes. A clean shutdown flushes remaining aggregates.
+- Added small, standard and large profiles, an authenticated service health endpoint and a bounded archive query.
+- Updated the Go toolchain and networking dependencies. Added a synthetic benchmark matrix, race-tested failure cases and a separately runnable soak test.
+
+### Upgrade notes
+
+Schema 6 from the 0.1 line upgrades to schema 8. Keep a closed pre-upgrade copy for rollback. Never point an older executable at an upgraded database. Reverting the Git checkout alone cannot restore the old schema. Credentials in the OS keyring and externally supplied keys must be backed up separately.
+
+## 0.1.0-alpha · SteadyNet
+
+The last pre-foundation main commit is `e932ee38f74416eb74fa5795552c55e632bbd911`. It includes the Wails desktop application, optional loopback service, monitoring and discovery, flows, events, scoped device API and opt-in AI summary. Its original limits are documented in the [baseline](docs/foundation/BASELINE.md).
