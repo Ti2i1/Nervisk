@@ -1,0 +1,87 @@
+name: Foundation checks
+
+on:
+  push:
+    branches: [main, 'development/**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: foundation-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: '1.27.5'
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '26'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.13'
+      - name: Validate documentation and build the embedded console
+        run: |
+          python tests/docs.py
+          npm --prefix frontend ci
+          npm --prefix frontend run check
+          npm --prefix frontend run build
+      - name: Test service and verify dependencies
+        run: |
+          go mod verify
+          go vet ./...
+          go test -count=1 ./...
+          go build -trimpath -o bin/ ./cmd/...
+      - name: Build native Windows desktop and cross-build ARM64
+        if: runner.os == 'Windows'
+        run: |
+          go build -trimpath -tags desktop,production -ldflags "-s -w -H windowsgui" -o bin/SteadyNet.exe .
+          GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -o bin/arm64/ ./cmd/...
+          GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -tags desktop,production -ldflags "-s -w -H windowsgui" -o bin/arm64/SteadyNet.exe .
+      - name: Build native Linux desktop
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libgtk-3-dev libwebkit2gtk-4.1-dev
+          make linux
+      - name: Race detector and bounded round-trip tests
+        if: matrix.os == 'ubuntu-24.04'
+        run: |
+          go test -race -count=1 ./...
+          go test -run '^$' -fuzz '^FuzzTargetRoundTrip$' -fuzztime 10s -parallel 2 ./internal/core
+          go test -run '^$' -fuzz '^FuzzArchiveRoundTrip$' -fuzztime 10s -parallel 2 ./internal/flows
+          python tests/load.py --case 100 8 5 100 --seconds 7
+      - name: Verify the packaged service on loopback
+        run: |
+          python tests/receivers.py
+          python tests/device_api.py
+      - name: Test browser workflows
+        if: matrix.os == 'ubuntu-24.04'
+        run: |
+          python -m pip install playwright==1.66.1
+          python -m playwright install --with-deps chromium
+          python tests/ui.py
+      - name: Audit production dependencies
+        if: runner.os == 'Windows'
+        run: |
+          npm --prefix frontend audit --audit-level=high
+          go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 -tags desktop,production ./...
