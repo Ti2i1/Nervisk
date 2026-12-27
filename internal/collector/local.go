@@ -2,14 +2,12 @@ package collector
 
 import (
 	"context"
-
 	"net"
 	"os"
-	"path/filepath"
 	"runtime"
 	"slices"
-	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/Ti2i1/SteadyNet/internal/core"
@@ -17,8 +15,20 @@ import (
 	"github.com/shirou/gopsutil/v4/disk"
 	"github.com/shirou/gopsutil/v4/host"
 	"github.com/shirou/gopsutil/v4/mem"
-	psnet "github.com/shirou/gopsutil/v4/net"
 )
+
+// Platform and kernel describe the running system. Reading the complete host
+// inventory every five seconds also enumerates processes and virtualization.
+var systemDetails = sync.OnceValue(func() []core.Detail {
+	var details []core.Detail
+	if platform, _, version, err := host.PlatformInformation(); err == nil {
+		details = append(details, core.Detail{Label: "System", Value: strings.TrimSpace(platform + " " + version)})
+	}
+	if kernel, err := host.KernelVersion(); err == nil {
+		details = append(details, core.Detail{Label: "Kernel", Value: kernel})
+	}
+	return details
+})
 
 func Local(ctx context.Context, now time.Time) core.Reading {
 	name, _ := os.Hostname()
@@ -26,10 +36,8 @@ func Local(ctx context.Context, now time.Time) core.Reading {
 		name = "Localhost"
 	}
 	d := core.Device{ID: "local", Name: name, Kind: "server", Site: "Local", Status: "up", Source: "OS", Model: runtime.GOOS + " / " + runtime.GOARCH, LastSeen: now.Unix(), Ports: []core.Port{}}
-	if h, err := host.InfoWithContext(ctx); err == nil {
-		d.Uptime = h.Uptime
-		d.Details = append(d.Details, core.Detail{Label: "System", Value: h.Platform + " " + h.PlatformVersion}, core.Detail{Label: "Kernel", Value: h.KernelVersion})
-	}
+	d.Details = slices.Clone(systemDetails())
+	d.Uptime, _ = host.UptimeWithContext(ctx)
 	if m, err := mem.VirtualMemoryWithContext(ctx); err == nil && m.Total > 0 {
 		addSensor(&d, core.Sensor{ID: "local/memory", Name: "Memory", Category: "memory", Source: "OS", Unit: "B", Value: value(float64(m.Used)), Capacity: value(float64(m.Total))})
 	}
@@ -44,62 +52,13 @@ func Local(ctx context.Context, now time.Time) core.Reading {
 		addSensor(&d, core.Sensor{ID: "local/system", Name: "System drive " + root, Category: "storage", Source: "OS", Unit: "B", Value: value(float64(usage.Used)), Capacity: value(float64(usage.Total))})
 	}
 	r := core.Reading{Device: d, Counters: map[string]core.Counter{}}
-	ifaces, err := net.Interfaces()
-	stats, statErr := psnet.IOCountersWithContext(ctx, true)
-	if err != nil || statErr != nil {
+	if err := readInterfaces(ctx, &r, now); err != nil {
 		r.Device.Status = "unknown"
 		r.Device.Message = "Unable to read network interfaces"
 		r.Device.LastSeen = 0
+		r.Device.Ports = []core.Port{}
+		r.Counters = nil
 		return r
-	}
-	byName := make(map[string]psnet.IOCountersStat, len(stats))
-	for _, stat := range stats {
-		byName[stat.Name] = stat
-	}
-	for _, nic := range ifaces {
-		if nic.Flags&net.FlagLoopback != 0 {
-			continue
-		}
-		p := core.Port{ID: "local:" + nic.Name, Name: nic.Name, MAC: nic.HardwareAddr.String(), MTU: nic.MTU, Status: "disabled"}
-		if nic.Flags&net.FlagUp != 0 {
-			p.Status = "up"
-			if nic.Flags&net.FlagRunning == 0 {
-				p.Status = "down"
-			}
-		}
-		addresses, _ := nic.Addrs()
-		var ips []string
-		for _, a := range addresses {
-			ip, _, err := net.ParseCIDR(a.String())
-			if err != nil {
-				continue
-			}
-			ips = append(ips, a.String())
-			if p.Status == "up" && (r.Device.Address == "" || ip.To4() != nil && strings.Contains(r.Device.Address, ":")) {
-				r.Device.Address = ip.String()
-			}
-		}
-		p.Alias = strings.Join(ips, ", ")
-		if runtime.GOOS == "linux" && filepath.Base(nic.Name) == nic.Name {
-			speed, _ := os.ReadFile(filepath.Join("/sys/class/net", nic.Name, "speed"))
-			mbps, err := strconv.ParseUint(strings.TrimSpace(string(speed)), 10, 32)
-			if err == nil && mbps != 0xffffffff {
-				p.Speed = mbps * 1_000_000
-			}
-			dup, _ := os.ReadFile(filepath.Join("/sys/class/net", nic.Name, "duplex"))
-			switch strings.TrimSpace(string(dup)) {
-			case "full":
-				p.Duplex = "Full duplex"
-			case "half":
-				p.Duplex = "Half duplex"
-			}
-		}
-		if st, ok := byName[nic.Name]; ok {
-			p.Errors = st.Errin + st.Errout
-			p.Discards = st.Dropin + st.Dropout
-			r.Counters[p.ID] = core.Counter{At: now, RX: st.BytesRecv, TX: st.BytesSent, Bits: 64, Epoch: uint64(nic.Index)}
-		}
-		r.Device.Ports = append(r.Device.Ports, p)
 	}
 	slices.SortStableFunc(r.Device.Ports, func(a, b core.Port) int {
 		if a.Status == "up" && b.Status != "up" {
@@ -111,4 +70,14 @@ func Local(ctx context.Context, now time.Time) core.Reading {
 		return strings.Compare(a.Name, b.Name)
 	})
 	return r
+}
+
+func addAddress(d *core.Device, p *core.Port, ip net.IP, cidr string) {
+	if p.Alias != "" {
+		p.Alias += ", "
+	}
+	p.Alias += cidr
+	if p.Status == "up" && (d.Address == "" || ip.To4() != nil && strings.Contains(d.Address, ":")) {
+		d.Address = ip.String()
+	}
 }

@@ -9,6 +9,10 @@
 *.sqlite*
 *.log
 .env*
+*.pem
+*.key
+*.pfx
+*.p12
 /steadynet.json
 /SteadyNet
 /steadynetd

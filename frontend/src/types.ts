@@ -1,5 +1,13 @@
 export type Mode='live'|'demo'
-export type Page='watch'|'neighbors'|'events'|'flows'|'health'|'overview'|'devices'|'traffic'|'map'|'alarms'|'audit'|'settings'
+export interface IntegrationInfo {
+ api: boolean
+ senders: number
+ provider: string
+ model: string
+ preview: string
+ summary: {mode:Mode;time:number;[key:string]:number|string}
+}
+export type Page='integrations'|'watch'|'neighbors'|'events'|'flows'|'health'|'overview'|'devices'|'traffic'|'map'|'alarms'|'audit'|'settings'
 export type Status='up'|'warning'|'down'|'unknown'|'disabled'
 export interface Point{ time:number;rx:number;tx:number;valid:boolean }
 export interface Port extends Point{fcsErrors?:number;

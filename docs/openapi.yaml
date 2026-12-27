@@ -1,0 +1,148 @@
+openapi: 3.1.0
+info:
+  title: SteadyNet Device API
+  version: 1.0.0
+  description: |
+    Optional device listener, independent of the management console.
+    Point your client at the configured private HTTPS address.
+    Send the key in the Authorization header. Query parameters are rejected.
+servers:
+  - url: https://steadynet.example:9740
+    description: Replace with the TLS name and port of your SteadyNet host
+security:
+  - bearerKey: []
+paths:
+  /api/v1/status:
+    get:
+      operationId: readLiveStatus
+      summary: Read the aggregate live network status
+      description: Accepts a read-only status key or a sender key.
+      responses:
+        '200':
+          $ref: '#/components/responses/Status'
+        '400':
+          $ref: '#/components/responses/BadInput'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /api/v1/telemetry:
+    post:
+      operationId: reportTelemetry
+      summary: Submit one device report and read live status
+      description: |
+        The sender key establishes identity. The server assigns timestamps.
+        Send a report every 30 seconds. Maximum body size is 1024 bytes.
+        Report all current readings together, using distinct field names.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Telemetry'
+            example:
+              temperatureC: 22.6
+              humidityPct: 47
+              rssiDbm: -56
+      responses:
+        '200':
+          $ref: '#/components/responses/Status'
+        '400':
+          $ref: '#/components/responses/BadInput'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: The key is read-only
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '415':
+          description: Expected application/json
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Report interval below five seconds
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+                example: 5
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+components:
+  securitySchemes:
+    bearerKey:
+      type: http
+      scheme: bearer
+      description: Use the provisioned device key or a separate read-only status key.
+  responses:
+    Status:
+      description: Live snapshot without names or addresses
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Status'
+    BadInput:
+      description: Invalid request or payload
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Unauthorized:
+      description: Missing or invalid key
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Unavailable:
+      description: Status or storage unavailable
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    Telemetry:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        temperatureC: {type: number, minimum: -100, maximum: 200}
+        humidityPct: {type: number, minimum: 0, maximum: 100}
+        voltageV: {type: number, minimum: 0, maximum: 1000}
+        rssiDbm: {type: number, minimum: -150, maximum: 0}
+        freeHeapBytes: {type: integer, minimum: 0, maximum: 4294967296}
+    Check:
+      type: string
+      enum: [up, down, warning, unknown, disabled]
+    Status:
+      type: object
+      required: [version, mode, time, devices, online, offline, unknown, maintenance, ports, activePorts, alarms, critical, gateway, dns, internet, internetCheckedAt]
+      properties:
+        version: {type: integer, const: 1}
+        mode: {type: string, const: live}
+        time: {type: integer, format: int64, description: Latest update in Unix seconds}
+        devices: {type: integer, minimum: 0}
+        online: {type: integer, minimum: 0, description: Includes devices with warnings}
+        offline: {type: integer, minimum: 0}
+        unknown: {type: integer, minimum: 0}
+        maintenance: {type: integer, minimum: 0}
+        ports: {type: integer, minimum: 0}
+        activePorts: {type: integer, minimum: 0}
+        alarms: {type: integer, minimum: 0, description: Includes acknowledged open alarms}
+        critical: {type: integer, minimum: 0}
+        gateway: {$ref: '#/components/schemas/Check'}
+        dns: {$ref: '#/components/schemas/Check'}
+        internet: {$ref: '#/components/schemas/Check'}
+        internetCheckedAt: {type: integer, format: int64, description: Unix seconds or zero before the first check}
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error: {type: string}

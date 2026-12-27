@@ -28,6 +28,7 @@ python -m pip install playwright
 python -m playwright install chromium
 python tests/ui.py
 python tests/receivers.py
+python tests/device_api.py
 ```
 
 Set `CHROMIUM_PATH` to an existing Chromium-based browser to use it instead. The tests use isolated data directories and loopback targets. Review changes and verify the corresponding builds before distributing packages.

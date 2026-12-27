@@ -1,6 +1,6 @@
 <script lang="ts">
  import {onMount,tick} from 'svelte'
- import {LayoutDashboard,Server,Workflow,ChartSpline,ChartPie,Radar,RadioTower,Bell,ScrollText,Settings,Sun,Moon,PanelLeft,ChevronDown,Search,Pause,Play,X,Radio,FlaskConical,RefreshCw,SlidersHorizontal,Check,Activity,ScanLine} from '@lucide/svelte'
+ import {LayoutDashboard,Server,Workflow,ChartSpline,ChartPie,Radar,RadioTower,Bell,ScrollText,Settings,Sun,Moon,PanelLeft,ChevronDown,Search,Pause,Play,X,Radio,FlaskConical,RefreshCw,SlidersHorizontal,Check,Activity,ScanLine,Plug} from '@lucide/svelte'
  import type {Page,Mode,Snapshot,Device,Port,Alarm,Audit} from './types'
  import {api} from './api'
  import {clock,errorText,stamp,checkLabel} from './format'
@@ -15,6 +15,7 @@
  import PortTable from './PortTable.svelte'
  import Incidents from './Incidents.svelte'
  import PortRanking from './PortRanking.svelte'
+ import Integrations from './Integrations.svelte'
  import Preferences from './Preferences.svelte'
  import Enroll from './Enroll.svelte'
  import Availability from './Availability.svelte'
@@ -32,7 +33,8 @@
   {id:'events',name:'Events',title:'Network events',icon:RadioTower},
   {id:'health',name:'Availability',title:'Availability',icon:Activity},
   {id:'audit',name:'Audit log',title:'Change log',icon:ScrollText},
-  {id:'settings',name:'Settings',title:'Settings',icon:Settings}
+  {id:'settings',name:'Settings',title:'Settings',icon:Settings},
+  {id:'integrations',name:'Integrations',title:'Integrations',icon:Plug}
  ]
  const defaults={stats:true,chart:true,map:true,alerts:true,ports:true}
  function loadWidgets(){
@@ -43,6 +45,10 @@
  let dark=$state(localStorage.getItem('sn.theme')==='dark')
  const initialMode:Mode=localStorage.getItem('sn.mode')==='live'?'live':'demo'
  let mode=$state<Mode>(initialMode)
+ const storedRefresh=Number(localStorage.getItem('sn.refresh'))
+ let refreshSeconds=$state([5,15,30].includes(storedRefresh)?storedRefresh:5)
+ let visible=$state(!document.hidden),refreshing=$state(false),searchOpen=$state(false)
+ $effect(()=>localStorage.setItem('sn.refresh',String(refreshSeconds)))
  let page=$state<Page>('overview'),collapsed=$state(false),mobile=$state(false),paused=$state(false)
  let snapshot=$state.raw<Snapshot>(),audit=$state.raw<Audit[]>([]),error=$state(''),toast=$state('')
  let selectedDevice=$state(''),portId=$state(localStorage.getItem('sn.port.'+initialMode)??'')
@@ -56,32 +62,49 @@
  let unread=$derived(snapshot?.alarms.filter(a=>!a.acked&&!a.closed).length??0)
  let sites=$derived(new Set(snapshot?.devices.map(d=>d.site)).size)
  let matches=$derived.by(()=>{
+  if(!searchOpen)return {devices:[],ports:[] as typeof rows}
   const q=search.toLowerCase().trim()
   const devices=snapshot?.devices.filter(d=>[d.name,d.address,d.site,d.vendor,d.model].join(' ').toLowerCase().includes(q)).slice(0,8)??[]
-  const ports=q?rows.filter(r=>[r.device.name,r.port.name,r.port.alias,r.port.mac].join(' ').toLowerCase().includes(q)).slice(0,7):[]
+  const ports:typeof rows=[]
+  if(q)for(const r of rows){
+   if([r.device.name,r.port.name,r.port.alias,r.port.mac].join(' ').toLowerCase().includes(q))ports.push(r)
+   if(ports.length===7)break
+  }
   return {devices,ports}
  })
  $effect(()=>{document.documentElement.dataset.theme=dark?'dark':'light';localStorage.setItem('sn.theme',dark?'dark':'light')})
  $effect(()=>localStorage.setItem('sn.widgets',JSON.stringify(widgets)))
- $effect(()=>{if(portId&&snapshot?.mode===mode)localStorage.setItem('sn.port.'+mode,portId)})
+ $effect(()=>{if(portId)localStorage.setItem('sn.port.'+mode,portId)})
  function notify(msg:string){
   toast=msg;clearTimeout(toastTimer);toastTimer=window.setTimeout(()=>toast='',3600)
  }
  async function refresh(){
   const req=++sequence,source=mode
+  refreshing=true
   try{
    const [s,a]=await Promise.all([api.state(source),page==='audit'?api.audit(source):Promise.resolve(null)])
    if(req!==sequence||mode!==source)return
    if(a)audit=a
    snapshot=s;error=''
-   if(!s.devices.some(d=>d.ports.some(p=>p.id===portId)))portId=s.devices.flatMap(d=>d.ports)[0]?.id??''
+   if(!s.devices.some(d=>d.ports.some(p=>p.id===portId)))portId=s.devices.find(d=>d.ports.length)?.ports[0].id??''
   }catch(e){if(req===sequence)error=errorText(e)}
+  finally{if(req===sequence)refreshing=false}
  }
+ // Arm a single timer only after a response. Hidden and paused views need no timer.
+ $effect(()=>{
+  if(!ready||!visible||paused||refreshing)return
+  const timer=window.setTimeout(refresh,refreshSeconds*1000)
+  return ()=>clearTimeout(timer)
+ })
  onMount(()=>{
   ready=true
   void refresh()
-  const t=setInterval(()=>{if(!paused&&!document.hidden)void refresh()},5000)
-  return ()=>{clearInterval(t);clearTimeout(toastTimer)}
+  function visibilityChanged(){
+   visible=!document.hidden
+   if(visible&&!paused&&!refreshing)void refresh()
+  }
+  document.addEventListener('visibilitychange',visibilityChanged)
+  return ()=>{document.removeEventListener('visibilitychange',visibilityChanged);clearTimeout(toastTimer)}
  })
  function go(next:Page){
   page=next;selectedDevice='';mobile=false;main?.scrollTo(0,0)
@@ -113,7 +136,7 @@
   try{await api.limit(mode,editing.id,value);limitDialog.close();notify('Threshold saved');await refresh()}catch(e){saveError=errorText(e)}finally{saving=false}
  }
  async function openSearch(){
-  search='';searchDialog.showModal();await tick();searchInput.focus()
+  search='';searchOpen=true;searchDialog.showModal();await tick();searchInput.focus()
  }
  function keyboard(e:KeyboardEvent){
   if(!ready)return
@@ -133,7 +156,7 @@
 <div class={['shell',{collapsed,mobile}]}>
   <header>
    <button class="brand" onclick={()=>go('overview')} aria-label="SteadyNet overview">
-    <img src="/mark.svg" alt="" width="31" height="31"/><span>Steady<b>Net</b></span>
+    <img src="/mark.png" alt="" width="31" height="31"/><span>Steady<b>Net</b></span>
    </button>
    <span class="product">Network Monitor</span>
    <label class="mode">
@@ -149,7 +172,7 @@
   <div class="commandbar">
    <button class="iconbtn" title="Toggle navigation" aria-label="Toggle navigation" onclick={()=>{if(window.innerWidth<=800)mobile=!mobile;else collapsed=!collapsed}}><PanelLeft size={16}/></button>
    <i class="divider"></i>
-   <button class="btn" aria-label="Refresh" title="Refresh now" onclick={()=>refresh()}><RefreshCw size={14}/><span>Refresh</span></button>
+   <button class="btn" aria-label="Refresh" disabled={refreshing} title="Refresh now" onclick={()=>refresh()}><RefreshCw size={14}/><span>Refresh</span></button>
    <button class="btn" disabled={!snapshot} title={paused?'Resume updates':'Pause display updates'} aria-label={paused?'Resume updates':'Pause updates'} onclick={togglePause}>
     {#if paused}<Play size={14}/><span>Resume</span>{:else}<Pause size={14}/><span>Pause</span>{/if}
    </button>
@@ -231,6 +254,8 @@
       <Journal {snapshot} {notify} {openDevice}/>
      {:else if page==='health'}
       <Availability {snapshot} {openDevice} {notify}/>
+     {:else if page==='integrations'}
+      {#key mode}<Integrations {mode} devices={()=>{setMode('live');go('devices')}}/>{/key}
      {:else if page==='audit'}
       <section class="panel tablewrap">
        <div class="panelhead"><h2>Recent changes</h2><span class="muted">{mode==='demo'?'Demo network':'Live network'}</span></div>
@@ -245,7 +270,7 @@
        {#if !audit.length}<div class="empty"><ScrollText size={22}/>No changes yet</div>{/if}
       </section>
      {:else}
-      <Preferences bind:dark bind:widgets {mode} {setMode}/>
+      <Preferences bind:refreshSeconds bind:dark bind:widgets {mode} {setMode}/>
      {/if}
     {:else if !error}
      <div class="empty"><Activity size={24}/>Loading data…</div>
@@ -258,13 +283,13 @@
    {#if snapshot}
     <span class="status-source">{mode==='demo'?'Simulated data':'Live measurements'}</span>
     <span class="clock">{paused?'Paused':'Updated '+clock(snapshot.time)}</span>
-    <span class="cycle">Refresh {snapshot.interval} s</span>
+    {#if !paused}<span class="cycle">Refresh {refreshSeconds} s</span>{/if}
    {/if}
    <span class="version">0.1.0 Alpha</span>
   </footer>
  </div>
 
-<dialog bind:this={searchDialog} class="searchdialog">
+<dialog bind:this={searchDialog} class="searchdialog" onclose={()=>searchOpen=false}>
  <div class="row find"><Search size={18}/><input aria-label="Find device or port" placeholder="Name, address or port" bind:value={search} bind:this={searchInput} onkeydown={enter}/><button class="iconbtn" aria-label="Close search" onclick={()=>searchDialog.close()}><X size={18}/></button></div>
  <div class="results">
   {#each matches.devices as d}

@@ -16,7 +16,7 @@ func (e *Engine) Journal(ctx context.Context, mode, kind string, severity int, s
 	if len(search) > 128 || !utf8.ValidString(search) || severity < 0 || severity > 7 || (kind != "" && kind != "trap" && kind != "syslog") {
 		return out, ErrInvalid
 	}
-	state, err := e.State(mode)
+	state, err := e.networkState(mode)
 	if err != nil {
 		return out, err
 	}

@@ -1,10 +1,15 @@
-![SteadyNet — Network monitoring for Windows and Linux](docs/banner.svg)
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="frontend/public/mark.png">
+    <img src="docs/steadynet.png" width="230" alt="SteadyNet — Stable Networks">
+  </picture>
+</p>
 
 ![Alpha](https://img.shields.io/badge/version-0.1.0%20alpha-e29221) ![Go](https://img.shields.io/badge/Go-1.26+-007d9c?logo=go&logoColor=white) ![Svelte](https://img.shields.io/badge/Svelte-5-e34b24?logo=svelte&logoColor=white) ![SQLite](https://img.shields.io/badge/storage-SQLite-25649a?logo=sqlite) [![MIT](https://img.shields.io/badge/license-MIT-218553)](LICENSE)
 
 **SteadyNet** is a desktop network monitor with an optional loopback web service. Check which devices respond, trace a busy port, and distinguish a local gateway problem from a failed DNS or HTTPS check. SteadyNet stores measurements in a local SQLite database.
 
-[Quick start](docs/QUICKSTART.md) · [Build from source](#build-from-source) · [Project status](STATUS.md) · [Contributing](CONTRIBUTING.md)
+[Quick start](docs/QUICKSTART.md) · [Device API & AI](docs/INTEGRATIONS.md) · [OpenAPI](docs/openapi.yaml) · [Build from source](#build-from-source) · [Project status](STATUS.md) · [Contributing](CONTRIBUTING.md)
 
 ![Network overview with simulated traffic, topology and open alarms](docs/overview.png)
 
@@ -20,6 +25,11 @@
 | 🔵 **Devices & discovery** | ICMP, HTTP(S), TCP and SNMP monitoring, LLDP/CDP reports, CPU, memory, temperature, optics and PoE |
 | 🟣 **Traffic & flows** | Per-port receive and transmit rates, comparison periods, NetFlow v5/v9, IPFIX, sFlow v5 and CSV exports |
 | 🟠 **Operations** | Alarm acknowledgments, maintenance windows, availability, syslog, SNMP traps and the change log |
+| 🟦 **Integrations** | ESP32 telemetry, a read-only status feed and optional AI analysis of a reviewed snapshot |
+
+### Lightweight monitoring
+
+Under **Settings → Display refresh**, choose 5, 15 or 30 seconds. Hidden windows stop requesting updates. Local sampling and configured checks continue independently. The console renders up to 100 rows at once in **All ports** and reuses fixed traffic charts while you inspect them.
 
 ### Network watch
 
@@ -31,6 +41,19 @@ The service refreshes the local neighbor cache every 15 seconds. Active LAN chec
 <summary><b>View flow analysis</b></summary>
 
 ![Flow volumes, transport protocols and top talkers in the demo network](docs/flows.png)
+
+</details>
+
+### Device API and AI analysis
+
+An ESP32 can report measurements and receive live network status in the same response. Each sender has its own key. A separate read-only key works for status displays. LAN access requires HTTPS. [Read the integration guide](docs/INTEGRATIONS.md) or [import the OpenAPI definition](docs/openapi.yaml).
+
+**Integrations → AI analysis** lets you review aggregate counts and connection checks before sending them to a provider you configure. Both integrations are off by default.
+
+<details>
+<summary><b>View the integrations panel</b></summary>
+
+![Device API and AI preview with both integrations off](docs/integrations.png)
 
 </details>
 

@@ -4,15 +4,25 @@
  import {usage,percentage,rate,status} from './format'
  let {rows,id,showPort,edit}:{rows:PortRow[];id:string;showPort:(p:Port)=>void;edit:(p:Port)=>void}=$props()
  let filter=$state(''),desc=$state(true)
- let found=$derived(rows.filter(({device,port})=>(device.name+' '+port.name+' '+port.alias).toLowerCase().includes(filter.toLowerCase().trim())).sort((a,b)=>(desc?1:-1)*((usage(b.port)??-1)-(usage(a.port)??-1))))
+ const size=100
+ let page=$state(0),query=$derived(filter.toLowerCase().trim())
+ let found=$derived((query?rows.filter(({device,port})=>(device.name+' '+port.name+' '+port.alias).toLowerCase().includes(query)):rows.slice()).sort((a,b)=>(desc?1:-1)*((usage(b.port)??-1)-(usage(a.port)??-1))))
+ const pages=$derived(Math.max(1,Math.ceil(found.length/size)))
+ const index=$derived(Math.min(page,pages-1))
 </script>
 <section class="panel porttable">
- <div class="panelhead"><h2>All ports <span class="count">{found.length}</span></h2><label class="field row"><Search size={15}/><input aria-label="Filter ports" placeholder="Device, port or alias" bind:value={filter}/></label></div>
+ <div class="panelhead"><h2>All ports <span class="count">{found.length}</span></h2>
+  {#if pages>1}
+   <div class="row"><button class="btn" disabled={!index} onclick={()=>page=index-1}>Previous</button>
+    <span>{index+1} / {pages}</span>
+    <button class="btn" disabled={index+1>=pages} onclick={()=>page=index+1}>Next</button></div>
+  {/if}
+  <label class="field row"><Search size={15}/><input aria-label="Filter ports" placeholder="Device, port or alias" bind:value={filter} oninput={()=>page=0}/></label></div>
  <div class="tablewrap">
   <table>
-   <thead><tr><th>Device</th><th>Port</th><th>Status</th><th>Link speed</th><th>Receive</th><th>Transmit</th><th><button onclick={()=>desc=!desc}>Utilization <ArrowUpDown size={13}/></button></th><th>Threshold</th></tr></thead>
+   <thead><tr><th>Device</th><th>Port</th><th>Status</th><th>Link speed</th><th>Receive</th><th>Transmit</th><th><button onclick={()=>{desc=!desc;page=0}}>Utilization <ArrowUpDown size={13}/></button></th><th>Threshold</th></tr></thead>
    <tbody>
-    {#each found as {device,port:p} (p.id)}
+    {#each found.slice(index*size,(index+1)*size) as {device,port:p} (p.id)}
     <tr class={{selected:id===p.id}}>
      <td>{device.name}</td>
      <td><button class="link" onclick={()=>showPort(p)}>{p.name}</button><small class="subline" title={p.alias}>{p.alias}</small></td>

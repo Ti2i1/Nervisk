@@ -60,6 +60,8 @@
  {/if}
  {#if sensorsOpen}
   {#key detail.id}<Sensors device={detail} {snapshot} {finished}/>{/key}
+ {:else if detail.kind==='sensor'}
+  <div class="panel empty">Sensor readings will appear here after the first report.</div>
  {:else}
  <section class="panel">
   <div class="panelhead"><h2>Interfaces</h2><span class="muted">{detail.ports.length} Ports</span>

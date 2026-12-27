@@ -53,7 +53,7 @@
 
 {#if !proposals&&!detail}
  <button class="btn primary" onclick={show}><Plus size={16}/>Add target</button>
-{:else if detail&&detail.id!=='local'}
+{:else if detail&&detail.id.startsWith('host-')}
  <button class="btn red" onclick={show}><Trash2 size={15}/>Remove</button>
 {/if}
 <dialog bind:this={dialog} onclose={clear} oncancel={e=>{if(saving)e.preventDefault()}}>
@@ -77,7 +77,7 @@
     {#if protocol==='http'||protocol==='https'}<label class="wide">Path<input bind:value={path} placeholder="/" maxlength="512"/></label>{/if}
     <label>Poll interval (seconds)<input type="number" min="5" max="3600" required bind:value={interval}/></label>
     <label>Connected to<select bind:value={parent}><option value="">Unknown</option>
-     {#each devices as d}<option value={d.id}>{d.name}</option>{/each}
+     {#each devices.filter(d=>d.kind!=='sensor') as d}<option value={d.id}>{d.name}</option>{/each}
     </select></label>
     {#if protocol==='snmp'}
      <label>SNMP version<select bind:value={version} onchange={clear}><option value="3">v3 · authPriv</option><option value="2c">v2c</option><option value="1">v1</option></select></label>

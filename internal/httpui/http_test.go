@@ -2,6 +2,7 @@ package httpui
 
 import (
 	"context"
+	"github.com/Ti2i1/SteadyNet/internal/integration"
 	"github.com/Ti2i1/SteadyNet/internal/monitor"
 	"github.com/Ti2i1/SteadyNet/internal/storage"
 	"net/http"
@@ -30,7 +31,14 @@ func TestLocalAPI(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer r.Close()
-	server := New(e, r, fstest.MapFS{"index.html": {Data: []byte("test")}}, "127.0.0.1:1234", "testtoken")
+	for _, env := range []string{"STEADYNET_AI_URL", "STEADYNET_AI_MODEL", "STEADYNET_AI_KEY"} {
+		t.Setenv(env, "")
+	}
+	hub, err := integration.New(e)
+	if err != nil {
+		t.Fatal(err)
+	}
+	server := New(e, r, hub, fstest.MapFS{"index.html": {Data: []byte("test")}}, "127.0.0.1:1234", "testtoken")
 	cases := []struct {
 		route, body, token, origin string
 		code                       int
@@ -40,6 +48,10 @@ func TestLocalAPI(t *testing.T) {
 		{"/api/v1/state?mode=live", "", "wrong", "", 401},
 		{"/api/v1/state?mode=live", "", "testtoken", "http://localhost:5000", 403},
 		{"/api/v1/state?mode=live", "", "testtoken", "", 200},
+		{"/api/v1/integrations?mode=demo", "", "testtoken", "", 200},
+		{"/api/v1/integrations?mode=live", "", "", "", 401},
+		{"/api/v1/analyze", `{"preview":"test"}`, "testtoken", "", 503},
+		{"/api/v1/analyze", "{}", "", "", 401},
 		{"/api/v1/watch", `{"mode":"demo","config":{"interval":60}}`, "testtoken", "", 400},
 		{"/api/v1/watch", `{"mode":"live","config":{"network":"other","interval":60}}`, "testtoken", "", 400},
 		{"/api/v1/watch", `{"mode":"live","config":{"interval":10}}`, "testtoken", "", 400},

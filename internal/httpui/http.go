@@ -14,11 +14,12 @@ import (
 	"strings"
 
 	"github.com/Ti2i1/SteadyNet/internal/core"
+	"github.com/Ti2i1/SteadyNet/internal/integration"
 	"github.com/Ti2i1/SteadyNet/internal/monitor"
 	"github.com/Ti2i1/SteadyNet/internal/storage"
 )
 
-func New(e *monitor.Engine, registry *monitor.Registry, assets fs.FS, host, token string) http.Handler {
+func New(e *monitor.Engine, registry *monitor.Registry, hub *integration.Hub, assets fs.FS, host, token string) http.Handler {
 	mux := http.NewServeMux()
 	answer := func(w http.ResponseWriter, data any, err error) {
 		w.Header().Set("Content-Type", "application/json")
@@ -26,6 +27,12 @@ func New(e *monitor.Engine, registry *monitor.Registry, assets fs.FS, host, toke
 			status := http.StatusInternalServerError
 			msg := "Local storage error"
 			switch {
+			case errors.Is(err, integration.ErrDisabled):
+				status, msg = http.StatusServiceUnavailable, err.Error()
+			case errors.Is(err, integration.ErrExpired), errors.Is(err, integration.ErrBusy):
+				status, msg = http.StatusConflict, err.Error()
+			case errors.Is(err, integration.ErrProvider):
+				status, msg = http.StatusBadGateway, err.Error()
 			case errors.Is(err, storage.ErrNotFound):
 				status = http.StatusNotFound
 				msg = err.Error()
@@ -65,6 +72,18 @@ func New(e *monitor.Engine, registry *monitor.Registry, assets fs.FS, host, toke
 		}
 		return true
 	}
+	mux.HandleFunc("GET /api/v1/integrations", func(w http.ResponseWriter, r *http.Request) {
+		info, err := hub.Info(r.URL.Query().Get("mode"))
+		answer(w, info, err)
+	})
+	mux.HandleFunc("POST /api/v1/analyze", func(w http.ResponseWriter, r *http.Request) {
+		var input struct{ Preview string }
+		if !decode(w, r, &input) {
+			return
+		}
+		result, err := hub.Analyze(r.Context(), input.Preview)
+		answer(w, result, err)
+	})
 	mux.HandleFunc("POST /api/v1/watch", func(w http.ResponseWriter, r *http.Request) {
 		var in struct {
 			Mode   string

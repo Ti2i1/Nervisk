@@ -28,6 +28,9 @@ func (n *network) rebuildLinks() {
 		names[k] = id
 	}
 	for _, d := range n.state.Devices {
+		if d.Kind == "sensor" {
+			continue
+		} // Push identities are not network hostnames.
 		add(d.Name, d.ID)
 		add(d.Address, d.ID)
 		for _, detail := range d.Details {

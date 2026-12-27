@@ -34,11 +34,19 @@
   internet = enabled ? watch.config.internet : true
   configured = true
  })
+ const byAddress = $derived.by(() => {
+  const index = new Map<string, Device | null>()
+  for (const device of snapshot.devices) {
+   index.set(device.address, index.has(device.address) ? null : device)
+  }
+  return index
+ })
+ const query = $derived(filter.trim().toLowerCase())
  let rows = $derived(watch.peers.map(peer => {
-  const members = snapshot.devices.filter(d => d.address === peer.address)
-  return {peer, device:members.length === 1 ? members[0] : undefined, conflict:members.length > 1}
+  const member = byAddress.get(peer.address)
+  return {peer, device:member ?? undefined, conflict:member === null}
  }).filter(({peer,device}) => {
-  const match = [peer.address, peer.mac, peer.network, device?.name].join(' ').toLowerCase().includes(filter.trim().toLowerCase())
+  const match = !query || [peer.address, peer.mac, peer.network, device?.name].join(' ').toLowerCase().includes(query)
   return match && (view === 'all' || peer.status === view || (view === 'down' && peer.status === 'warning'))
  }))
  async function update(config?: WatchConfig) {

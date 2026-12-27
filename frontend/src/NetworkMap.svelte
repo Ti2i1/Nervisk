@@ -10,6 +10,7 @@
  let moved=false
  const simulated=[[49,48],[18,16],[22,47],[77,47],[50,15],[12,80],[36,80],[81,80],[81,16]]
  let canvas=$state<HTMLDivElement>()
+ let mapMode=$derived(snapshot.mode)
  let custom=$state<Record<string,Pos>>({})
  let selected=$state('')
  let warnings=$derived(new Set(snapshot.alarms.filter(a=>!a.closed&&a.severity==='warning').map(a=>a.device)))
@@ -50,7 +51,7 @@
   drag=null
  }
  $effect(()=>{
-  const current=snapshot.mode
+  const current=mapMode
   if(full){try{custom=JSON.parse(localStorage.getItem('sn.pos.'+current)||'{}')}catch{custom={}}}
  })
 </script>
@@ -113,7 +114,7 @@ line.down{stroke:var(--red);stroke-dasharray:4 4;opacity:.7}
 line.strong{stroke:var(--cyan);stroke-width:2}
 .node{position:absolute;transform:translate(-50%,-50%);padding:0;display:grid;place-items:center;outline-offset:3px;z-index:1}
 .node:hover,.node:focus-visible{z-index:3}
-.node .symbol{border:1px solid var(--map-border);background:linear-gradient(var(--panel),var(--map-node));color:var(--cyan);border-radius:3px;width:34px;height:31px;display:grid;place-items:center;position:relative;box-shadow:0 2px 2px #1233;transition:transform .15s}
+.node .symbol{border:1px solid var(--map-border);background:linear-gradient(var(--panel),var(--map-node));color:var(--cyan);border-radius:7px;width:34px;height:31px;display:grid;place-items:center;position:relative;box-shadow:0 1px 3px #18395b20;transition:transform .15s}
 .node .symbol i{position:absolute;width:10px;height:10px;right:-3px;bottom:-2px;border-radius:50%;background:var(--status);border:2px solid var(--panel)}
 .node:hover .symbol,.node:focus-visible .symbol{transform:scale(1.11);border-color:var(--cyan)}
 .node.hub .symbol{width:43px;height:43px;border-color:var(--cyan);color:var(--cyan);background:var(--accent-bg)}
@@ -125,6 +126,6 @@ line.strong{stroke:var(--cyan);stroke-width:2}
 .full .node:active{cursor:grabbing}
 .full .node .name{font-size:12px;color:var(--text);max-width:160px}
 .full .node .addr{font:11px var(--mono);top:calc(100% + 23px);color:var(--muted);max-width:165px}
-.full .node .symbol{width:50px;height:50px;border-radius:3px}
+.full .node .symbol{width:50px;height:50px;border-radius:var(--radius)}
 .full .node.hub .symbol{width:60px;height:60px}
 </style>

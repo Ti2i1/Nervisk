@@ -17,7 +17,7 @@ const dateF=new Intl.DateTimeFormat('en-GB',{day:'2-digit',month:'short'})
 export const clock=(ts:number,seconds=true)=>(seconds?timeF:minuteF).format(ts*1000)
 export const date=(ts:number)=>dateF.format(ts*1000)
 export const stamp=(ts:number)=>ts?date(ts)+' '+clock(ts):'–'
-export const kind:Record<string,string>={switch:'Switch',firewall:'Firewall',ap:'Access Point',router:'Router',server:'Server',service:'Service',unknown:'Network device'}
+export const kind:Record<string,string>={switch:'Switch',firewall:'Firewall',ap:'Access Point',router:'Router',server:'Server',service:'Service',sensor:'Sensor node',unknown:'Network device'}
 export const status:Record<Status,string>={up:'Online',warning:'Warning',down:'Offline',disabled:'Disabled',unknown:'Unknown'}
 export const checkLabel:Record<Status,string>={up:'Online',warning:'Check',down:'Failed',disabled:'Off',unknown:'Unknown'}
 export const errorText=(e:unknown)=>e instanceof Error?e.message:String(e)
