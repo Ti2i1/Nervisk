@@ -4,6 +4,7 @@
 
 The development line keeps the SteadyNet application identifiers and existing data paths. The operating model and resource limits are documented in the [quick start](docs/QUICKSTART.md).
 
+- Added a live target table to Network watch with status, latency and the last check time for each configured host or service.
 - Limited the device API to 64 concurrent connections and five status reads per key per second.
 - Added per-user installers, versioned shortcuts, package checksums and installation tests for the desktop, daemon and CLI.
 - Updated the desktop and web console to show Nervisk, with new screenshots of the built-in demo in both themes. Existing installations keep their file and credential paths.

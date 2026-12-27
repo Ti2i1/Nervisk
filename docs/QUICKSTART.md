@@ -24,6 +24,11 @@ One missed echo shows a warning. Two misses turn the indicator red. Devices can 
 
 ## Targets and credentials
 
+In live mode, **Network watch → Monitored targets** shows each configured check separately from the gateway, DNS and Internet tests. Select a target to see details. A successful check confirms reachability from the monitoring service at the time shown.
+
+- For a VPS, use HTTPS with its DNS name and a health endpoint. Use TCP for a specific service port. A successful TCP connection does not verify login or application health.
+- For a remote FRITZ!Box, use its private address over an existing authorized VPN route. Use ICMP if the router answers echo requests, or check a service already available over the VPN. Avoid exposing the administration interface to the Internet. A failed check can also indicate a VPN outage.
+
 Use **Devices → Add target** to add one host or service. Enter a name, site, IP address or DNS name, check type and polling interval. Start with 30 to 60 seconds for switches. Use **Connected to** to record a parent.
 
 - HTTP and HTTPS issue a GET request to a path without a query or fragment. Status codes 200–399 count as reachable. Redirects are not followed. HTTPS uses system certificate trust.

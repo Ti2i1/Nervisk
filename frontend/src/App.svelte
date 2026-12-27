@@ -236,7 +236,7 @@
        {#if widgets.ports}<PortRanking {rows} {showPort} expand={()=>go('traffic')}/>{/if}
       </div>
      {:else if page==='watch'}
-       <NetworkWatch {snapshot} {openDevice} live={()=>setMode('live')} finished={msg=>{notify(msg);void refresh()}}/>
+       <NetworkWatch {snapshot} {openDevice} devices={()=>go('devices')} live={()=>setMode('live')} finished={msg=>{notify(msg);void refresh()}}/>
       {:else if page==='devices'}
       {#if mode==='demo'&&!detail}
        <div class="mode-note row">These devices are simulated. <button class="textbtn" onclick={()=>setMode('live')}>Switch to live data</button></div>

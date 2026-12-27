@@ -4,17 +4,20 @@
  import type { Device, Peer, Snapshot, WatchConfig } from './types'
  import { api } from './api'
  import { csvRows } from './csv'
- import { clock, errorText, num, stamp } from './format'
+ import { clock, errorText, num, stamp, status } from './format'
  import Enroll from './Enroll.svelte'
 
- let { snapshot, openDevice, finished, live }: {
+ let { snapshot, openDevice, finished, live, devices }: {
   snapshot: Snapshot
   openDevice: (device: Device) => void
   finished: (message: string) => void
   live: () => void
+  devices: () => void
  } = $props()
  let watch = $derived(snapshot.watch)
  let demo = $derived(snapshot.mode === 'demo')
+ const targets = $derived(snapshot.devices.filter(d => d.id !== 'local' && d.source !== 'Device API'))
+ const online = $derived(targets.filter(d => d.status === 'up' && !d.maintenance).length)
  let enabled = $derived(!!watch.config.network || watch.config.internet)
  let network = $state(''), interval = $state(300), internet = $state(true)
  let filter = $state(''), view = $state('all'), busy = $state(false), error = $state('')
@@ -140,6 +143,36 @@
   </div>
  {/if}
 </section>
+{#if !demo}
+ <section class="panel targets">
+  <div class="panelhead">
+   <h2>Monitored targets <span class="count">{online} / {targets.length} online</span></h2>
+   <button class="btn" onclick={devices}>Manage targets</button>
+  </div>
+  {#if targets.length}
+   <div class="tablewrap">
+    <table>
+     <thead><tr><th>Target</th><th>Site</th><th>Address</th><th>Check</th><th>Status</th><th>Latency</th><th>Last attempt</th></tr></thead>
+     <tbody>
+      {#each targets as d (d.id)}
+       <tr>
+        <td><button class="link" onclick={()=>openDevice(d)}>{d.name}</button></td>
+        <td>{d.site}</td><td class="mono">{d.address}</td><td>{d.model || d.source}</td>
+        <td><span class={['badge',d.maintenance?'unknown':d.status]} title={d.message}>
+         <i class="dot"></i>{d.maintenance?'Maintenance':status[d.status]}
+        </span></td>
+        <td>{d.status==='up' && !d.maintenance && d.latency != null ? num(d.latency)+' ms' : '–'}</td>
+        <td>{stamp(d.lastAttempt ?? 0)}</td>
+       </tr>
+      {/each}
+     </tbody>
+    </table>
+   </div>
+  {:else}
+   <p>Use Devices → Add target to monitor a VPS, a remote router or a service over an authorized connection.</p>
+  {/if}
+ </section>
+{/if}
 <section class="panel peers">
  <div class="panelhead"><h2>LAN devices <span class="count">{rows.length}</span></h2>
   <button class="btn" disabled={!rows.length} onclick={download}><Download size={14}/>Export CSV</button>
@@ -193,7 +226,9 @@
  .history{border-top:1px solid var(--border);font-size:12px;flex-wrap:wrap}
  .samples{display:flex;gap:2px;flex:1;min-width:120px;height:15px}
  .samples i{flex:1;max-width:20px;background:var(--status)}
- .peers{margin-top:var(--gap)}
+ .peers,.targets{margin-top:var(--gap)}
+ .targets .tablewrap{max-height:320px}
+ .targets th{position:sticky;top:0;background:var(--cap)}
  .toolbar{margin:0}
  .cached{--status:var(--muted)}
  progress{display:inline-block;vertical-align:middle;margin-left:8px;max-width:100px}
