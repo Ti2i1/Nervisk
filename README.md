@@ -5,7 +5,7 @@
   </picture>
 </p>
 
-![Alpha](https://img.shields.io/badge/version-0.1.0%20alpha-e29221) ![Go](https://img.shields.io/badge/Go-1.26+-007d9c?logo=go&logoColor=white) ![Svelte](https://img.shields.io/badge/Svelte-5-e34b24?logo=svelte&logoColor=white) ![SQLite](https://img.shields.io/badge/storage-SQLite-25649a?logo=sqlite) [![MIT](https://img.shields.io/badge/license-MIT-218553)](LICENSE)
+![Alpha](https://img.shields.io/badge/version-0.1.0%20alpha-e29221) ![Go](https://img.shields.io/badge/Go-1.27.5+-007d9c?logo=go&logoColor=white) ![Svelte](https://img.shields.io/badge/Svelte-5-e34b24?logo=svelte&logoColor=white) ![SQLite](https://img.shields.io/badge/storage-SQLite-25649a?logo=sqlite) [![MIT](https://img.shields.io/badge/license-MIT-218553)](LICENSE)
 
 **SteadyNet** is a desktop network monitor with an optional loopback web service. Check which devices respond, trace a busy port, and distinguish a local gateway problem from a failed DNS or HTTPS check. SteadyNet stores measurements in a local SQLite database.
 
@@ -59,7 +59,7 @@ An ESP32 can report measurements and receive live network status in the same res
 
 ## Build from source
 
-Use Go 1.26 or later, Node.js 24 or later and npm. Build the frontend first so Go can embed the client. The desktop uses Wails 2. Windows requires the WebView2 Runtime.
+Use Go 1.27.5 or later, Node.js 24 or later and npm. Build the frontend first so Go can embed the client. The desktop uses Wails 2. Windows requires the WebView2 Runtime.
 
 ### Windows · PowerShell
 
