@@ -16,7 +16,7 @@ paths:
     get:
       operationId: readLiveStatus
       summary: Read the aggregate live network status
-      description: Accepts a read-only status key or a sender key.
+      description: Accepts a read-only status key or a sender key. Each key allows five reads per one-second window.
       responses:
         '200':
           $ref: '#/components/responses/Status'
@@ -24,6 +24,11 @@ paths:
           $ref: '#/components/responses/BadInput'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '429':
+          description: Status limit reached. Retry after one second.
+          headers:
+            Retry-After:
+              schema: {type: integer, const: 1}
         '503':
           $ref: '#/components/responses/Unavailable'
   /api/v1/telemetry:

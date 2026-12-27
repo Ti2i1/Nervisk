@@ -191,3 +191,45 @@ func TestRetireMissingSenderOnly(t *testing.T) {
 		}
 	}
 }
+
+func TestStatusBudget(t *testing.T) {
+	var budget statusBudget
+	now := time.Now()
+	var attempts sync.WaitGroup
+	results := make(chan bool, 32)
+	for range cap(results) {
+		attempts.Go(func() { results <- budget.allow(now) })
+	}
+	attempts.Wait()
+	close(results)
+	count := 0
+	for allowed := range results {
+		if allowed {
+			count++
+		}
+	}
+	if count != 5 || budget.allow(now.Add(999*time.Millisecond)) || !budget.allow(now.Add(time.Second)) {
+		t.Fatal("incorrect concurrent status limit or refill")
+	}
+}
+
+func TestStatusLimitIsPerKey(t *testing.T) {
+	a := deviceAPI{engine: testHub(t).engine}
+	reader, sender := strings.Repeat("r", 32), strings.Repeat("s", 32)
+	if err := a.add("", reader); err != nil {
+		t.Fatal(err)
+	}
+	if err := a.add("desk", sender); err != nil {
+		t.Fatal(err)
+	}
+	a.credentials[0].status = &statusBudget{start: time.Now(), count: 5}
+	for key, want := range map[string]int{reader: 429, sender: 200} {
+		req := httptest.NewRequest("GET", "/api/v1/status", nil)
+		req.Header.Set("Authorization", "Bearer "+key)
+		w := httptest.NewRecorder()
+		a.ServeHTTP(w, req)
+		if w.Code != want || want == 429 && w.Header().Get("Retry-After") != "1" {
+			t.Fatalf("unexpected status response %d", w.Code)
+		}
+	}
+}

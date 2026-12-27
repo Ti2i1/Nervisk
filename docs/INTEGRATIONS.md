@@ -93,7 +93,7 @@ Example status response from the device API, which always uses live data even wh
 
 Times are Unix seconds. `time` is the latest network update. `internetCheckedAt` is zero until an Internet check has run. Check states are `up`, `down`, `warning`, `unknown` or `disabled`. A disabled or unknown check gives no evidence of an outage. Devices with warnings count as online. Maintenance is a subset of the device count. Active alarms include acknowledged incidents until they resolve.
 
-For errors, inspect the HTTP code and JSON `error` field. Fix invalid data (400), unknown keys (401), read-only keys (403) or content types (415) before retrying. Wait at least five seconds after 429. Use backoff on network or storage failures. The device API accepts one successful report per sender every five seconds at most.
+For errors, inspect the HTTP code and JSON `error` field. Fix invalid data (400), unknown keys (401), read-only keys (403) or content types (415) before retrying. Follow the Retry-After header on 429. The listener accepts up to 64 concurrent connections. Each key allows five status reads per one-second window. Wait one second for status or five seconds for telemetry. Use backoff on network or storage failures. The device API accepts one successful report per sender every five seconds at most.
 
 ## External AI provider
 

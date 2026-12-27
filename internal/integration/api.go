@@ -18,13 +18,39 @@ import (
 	"sync"
 	"time"
 
+	"golang.org/x/net/netutil"
+
 	"github.com/Ti2i1/SteadyNet/internal/core"
 	"github.com/Ti2i1/SteadyNet/internal/monitor"
 )
 
 type Config struct{ Listen, Cert, KeyFile, Devices string }
 
+const maxDeviceConnections = 64
+
+// Keep one counter per configured key. Unknown clients cannot allocate entries.
+type statusBudget struct {
+	mu    sync.Mutex
+	start time.Time
+	count int
+}
+
+func (b *statusBudget) allow(now time.Time) bool {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if b.start.IsZero() || now.Sub(b.start) >= time.Second {
+		b.start = now
+		b.count = 0
+	}
+	if b.count >= 5 {
+		return false
+	}
+	b.count++
+	return true
+}
+
 type credential struct {
+	status *statusBudget
 	token  string
 	device *sender
 }
@@ -46,7 +72,7 @@ func (a *deviceAPI) add(id, key string) error {
 			return errors.New("use a unique identity and key for every API client")
 		}
 	}
-	c := credential{token: key}
+	c := credential{token: key, status: &statusBudget{}}
 	if id != "" {
 		c.device = &sender{id: id}
 		a.senders = append(a.senders, c.device)
@@ -85,6 +111,11 @@ func (a *deviceAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		if r.Method != "GET" {
 			w.Header().Set("Allow", "GET")
 			fail(405, "Use GET")
+			return
+		}
+		if !accepted.status.allow(time.Now()) {
+			w.Header().Set("Retry-After", "1")
+			fail(429, "Too many status requests")
 			return
 		}
 	case "/api/v1/telemetry":
@@ -184,6 +215,7 @@ func (h *Hub) Start(ctx context.Context, wg *sync.WaitGroup, c Config) error {
 	if err != nil {
 		return err
 	}
+	listener = netutil.LimitListener(listener, maxDeviceConnections)
 	now := time.Now()
 	configured := make(map[string]bool, len(a.senders))
 	for _, s := range a.senders {
