@@ -5,6 +5,7 @@
 <p align="center"><b>Local network monitoring for Windows and Linux</b></p>
 
 <p align="center">
+  <a href="https://github.com/Ti2i1/SteadyNet/actions/workflows/foundation.yml"><img alt="Foundation checks" src="https://github.com/Ti2i1/SteadyNet/actions/workflows/foundation.yml/badge.svg?branch=main"></a>
   <a href="STATUS.md"><img alt="0.2.0 development" src="https://img.shields.io/badge/0.2.0-foundation-2563eb"></a>
   <a href="docs/foundation/PROFILES.md"><img alt="Local first" src="https://img.shields.io/badge/data-local%20SQLite-00a5bf"></a>
   <a href="docs/INTEGRATIONS.md"><img alt="Optional device API" src="https://img.shields.io/badge/device%20API-optional-0caf80"></a>
@@ -13,7 +14,7 @@
 
 **Nervisk** is the next development line of SteadyNet. Find out which device stopped responding, whether traffic changed on a switch port and whether an outage affects the gateway, DNS or Internet access. The service runs locally. No account, external AI service or Internet access is required to monitor a LAN.
 
-[Quick start](docs/QUICKSTART.md) · [Build](#build-from-source) · [Resource profiles](docs/foundation/PROFILES.md) · [Feature matrix](STATUS.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
+[Quick start](docs/QUICKSTART.md) · [Build](#build-from-source) · [Resource profiles](docs/foundation/PROFILES.md) · [Feature matrix](STATUS.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [0.1 archive](https://github.com/Ti2i1/SteadyNet/releases/tag/v0.1.0-alpha)
 
 ![SteadyNet console showing a simulated network, port traffic, topology and open alarms](docs/overview.png)
 

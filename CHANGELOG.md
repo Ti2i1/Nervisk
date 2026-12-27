@@ -17,4 +17,4 @@ Schema 6 from the 0.1 line upgrades to schema 8. Keep a closed pre-upgrade copy 
 
 ## 0.1.0-alpha · SteadyNet
 
-The last pre-foundation main commit is `e932ee38f74416eb74fa5795552c55e632bbd911`. It includes the Wails desktop application, optional loopback service, monitoring and discovery, flows, events, scoped device API and opt-in AI summary. Its original limits are documented in the [baseline](docs/foundation/BASELINE.md).
+The [archived source release](https://github.com/Ti2i1/SteadyNet/releases/tag/v0.1.0-alpha) preserves the [original feature set](docs/releases/v0.1.0-alpha.md). The last pre-foundation main commit is `e932ee38f74416eb74fa5795552c55e632bbd911`. It includes the Wails desktop application, optional loopback service, monitoring and discovery, flows, events, scoped device API and opt-in AI summary. Its original limits are documented in the [baseline](docs/foundation/BASELINE.md).
