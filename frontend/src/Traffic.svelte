@@ -7,18 +7,26 @@
  let {snapshot,rows,portId=$bindable(),full=false,expand,edit,notify}:{snapshot:Snapshot;rows:PortRow[];portId:string;full?:boolean;expand:()=>void;edit:(port:Port)=>void;notify:(msg:string)=>void}=$props()
  let chosen=$derived(rows.find(row=>row.port.id===portId)??rows[0])
  let port=$derived(chosen?.port)
+ // Avoid thousands of mounted options on installations with many switches.
+ let grouped=$derived(rows.length>256)
+ let portDevices=$derived(snapshot.devices.filter(d=>d.ports.length))
+ function changeDevice(id:string){
+  const first=portDevices.find(device=>device.id===id)?.ports[0]
+  if(first)portId=first.id
+ }
  let span=$state(3600),fixed=$state(0),custom=$state(false)
  let end=$derived(fixed||snapshot.time),from=$derived(end-span)
- let series=$state<Series>(),previous=$state<Series>(),source=$state('')
+ let series=$state.raw<Series>(),previous=$state.raw<Series>(),source=$state('')
  let chartError=$state(''),compare=$state(false),showThreshold=$state(false),rx=$state(true),tx=$state(true),exporting=$state(false)
  const ranges=[{s:900,name:'15 min'},{s:3600,name:'1 hr'},{s:21600,name:'6 hr'},{s:86400,name:'24 hr'},{s:604800,name:'7 days'}]
  let earliest=$derived(snapshot.time-604800)
  let canCompare=$derived(from-span>=earliest)
- let chartKey=$derived([snapshot.mode,port?.id,span,fixed,compare].join('|'))
+ let mode=$derived(snapshot.mode),selectedID=$derived(port?.id)
+ let chartKey=$derived([mode,selectedID,span,fixed,compare].join('|'))
  $effect(()=>{
-  const id=port?.id
+  const id=selectedID
   const key=chartKey
-  const start=from,stop=end,mode=snapshot.mode
+  const start=from,stop=end
   const enabled=compare&&canCompare
   let stale=false
   if(!id)return
@@ -52,10 +60,15 @@
  <div class="panelhead">
   <h2>Port traffic</h2>
   {#if port}
+  {#if grouped}
+   <select class="switch" aria-label="Traffic device" value={chosen.device.id} onchange={e=>changeDevice(e.currentTarget.value)}>
+    {#each portDevices as device}<option value={device.id}>{device.name}</option>{/each}
+   </select>
+  {/if}
   <label class="portselect" title={chosen.device.name+' · '+port.name+' '+port.alias}>
-   <span>{chosen.device.name} <i>/</i> {shortName(port.name)}</span><ChevronDown size={14}/>
+   <span>{#if !grouped}{chosen.device.name} <i>/</i> {/if}{shortName(port.name)}</span><ChevronDown size={14}/>
    <select aria-label="Network port" value={port.id} onchange={e=>portId=e.currentTarget.value}>
-   {#each snapshot.devices as d}
+   {#each grouped?[chosen.device]:portDevices as d}
     {#if d.ports.length}<optgroup label={d.name}>
      {#each d.ports as p}<option value={p.id}>{p.name}{p.alias?' · '+p.alias:''}</option>{/each}
     </optgroup>{/if}
@@ -124,7 +137,8 @@
 <style>
 .traffic{display:flex;flex-direction:column;min-width:0}
 .panelhead{gap:10px}
-.portselect{border:1px solid var(--border-strong);background:var(--face);border-radius:3px;display:flex;align-items:center;padding:3px 7px;gap:12px;cursor:pointer;position:relative;font-size:12px;min-width:0;color:var(--secondary)}
+.switch{max-width:min(100%,200px);font-size:12px}
+.portselect{border:1px solid var(--border-strong);background:var(--face);border-radius:var(--control);display:flex;align-items:center;padding:3px 7px;gap:12px;cursor:pointer;position:relative;font-size:12px;min-width:0;color:var(--secondary)}
 .portselect:focus-within{outline:2px solid var(--cyan)}
 .portselect span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:250px}
 .portselect i{color:var(--muted);font-style:normal;padding:0 3px}
@@ -145,7 +159,7 @@
 
 
 
-.chart{margin:29px 13px 20px;flex:1;min-height:168px;position:relative}
+.chart{margin:22px 13px 16px;flex:1;min-height:168px;position:relative}
 .chart>.empty{position:absolute;inset:0}
 .full .chart{min-height:285px;height:calc(100vh - 575px);flex:none}
 .window{padding:10px 22px 0;color:var(--secondary);font-size:12px;gap:6px;flex-wrap:wrap}

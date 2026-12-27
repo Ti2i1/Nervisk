@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 	"sync"
 	"time"
 
@@ -97,8 +98,8 @@ func (e *Engine) Tick(ctx context.Context, now time.Time) error {
 	return nil
 }
 
-// An initial placeholder is visible immediately but is not a measurement.
-func (e *Engine) stage(r core.Reading, interval time.Duration) error {
+// Stage makes an initial placeholder visible without recording a measurement.
+func (e *Engine) Stage(r core.Reading, interval time.Duration) error {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	n := e.networks[core.Live]
@@ -179,8 +180,13 @@ func (e *Engine) Apply(r core.Reading, now time.Time, interval time.Duration) er
 			n.last[p.ID] = c
 		}
 	}
-	n.links[d.ID] = slices.Clone(r.Links)
-	n.rebuildLinks()
+	// Counters and sensor readings change much more often than the fields
+	// used by rebuildLinks to resolve configured and discovered neighbors.
+	if old == nil || old.Name != d.Name || old.Address != d.Address ||
+		!slices.Equal(old.Details, d.Details) || !slices.Equal(n.links[d.ID], r.Links) {
+		n.links[d.ID] = slices.Clone(r.Links)
+		n.rebuildLinks()
+	}
 	return nil
 }
 
@@ -268,7 +274,9 @@ func (e *Engine) Run(ctx context.Context, report func(error)) {
 		}
 	}
 }
-func (e *Engine) State(mode string) (core.State, error) {
+
+// Reports only need the published inventory. Keep watch data out of their hot path.
+func (e *Engine) networkState(mode string) (core.State, error) {
 	e.mu.RLock()
 	n, ok := e.networks[mode]
 	if !ok {
@@ -277,12 +285,49 @@ func (e *Engine) State(mode string) (core.State, error) {
 	}
 	state := n.state
 	e.mu.RUnlock()
+	return state, nil
+}
+
+func (e *Engine) State(mode string) (core.State, error) {
+	state, err := e.networkState(mode)
+	if err != nil {
+		return core.State{}, err
+	}
 	if mode == core.Demo {
 		state.Watch = watch.Demo(state.Devices, state.Time)
 	} else {
 		state.Watch = e.Watch.Snapshot()
 	}
 	return state, nil
+}
+
+// RetireSenders resolves stale alarms when a previously provisioned sender
+// is removed from the startup configuration. Historical samples remain intact.
+func (e *Engine) RetireSenders(configured map[string]bool) error {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	n := e.networks[core.Live]
+	var changes []core.Decision
+	for _, a := range n.state.Alarms {
+		if a.Closed == 0 && strings.HasPrefix(a.Device, "push-") && !configured[a.Device] {
+			changes = append(changes, core.Decision{Alarm: a, Clear: true})
+		}
+	}
+	if len(changes) == 0 {
+		return nil
+	}
+	if err := e.store.Write(core.Live, nil, changes, time.Now().Unix()); err != nil {
+		return err
+	}
+	alarms, err := e.store.Alarms(core.Live)
+	if err != nil {
+		return err
+	}
+	n.state.Alarms = alarms
+	for _, c := range changes {
+		delete(n.active, key{c.Device, c.Port, c.Rule})
+	}
+	return nil
 }
 
 func (e *Engine) ConfigureWatch(mode string, config core.WatchConfig) error {
@@ -371,7 +416,7 @@ func (e *Engine) History(ctx context.Context, mode, port string, start, end int6
 	if start <= 0 || end <= start || end-start > Retention || buckets < 2 || buckets > 10000 {
 		return Series{}, ErrInvalid
 	}
-	state, err := e.State(mode)
+	state, err := e.networkState(mode)
 	if err != nil {
 		return Series{}, err
 	}
@@ -379,11 +424,16 @@ func (e *Engine) History(ctx context.Context, mode, port string, start, end int6
 		return Series{}, ErrInvalid
 	}
 	var target core.Port
+	interval := state.Interval
+findPort:
 	for _, d := range state.Devices {
 		for _, p := range d.Ports {
 			if p.ID == port {
 				target = p
-				break
+				if mode == core.Live {
+					interval = max(interval, d.Interval)
+				}
+				break findPort
 			}
 		}
 	}
@@ -391,16 +441,9 @@ func (e *Engine) History(ctx context.Context, mode, port string, start, end int6
 		return Series{}, storage.ErrNotFound
 	}
 	step := max(int64(state.Interval), (end-start+int64(buckets)-1)/int64(buckets))
-	if mode == core.Live {
-		for _, d := range state.Devices {
-			if slices.ContainsFunc(d.Ports, func(p core.Port) bool { return p.ID == port }) {
-				state.Interval = max(state.Interval, d.Interval)
-				break
-			}
-		}
-	}
-	out := Series{Start: start, End: end, Step: max(step, int64(state.Interval)), Points: []core.Point{}}
+	out := Series{Start: start, End: end, Step: max(step, int64(interval)), Points: []core.Point{}}
 	if mode == core.Demo {
+		out.Points = make([]core.Point, 0, (end-start)/step+1)
 		for t := end; t >= start; t -= step {
 			out.Points = append(out.Points, collector.DemoPoint(target, t))
 		}

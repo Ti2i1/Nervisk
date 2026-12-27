@@ -50,7 +50,7 @@ func (e *Engine) Report(ctx context.Context, mode string, hours int) (core.Repor
 	if hours != 24 && hours != 168 && hours != 720 {
 		return core.Report{}, ErrInvalid
 	}
-	state, err := e.State(mode)
+	state, err := e.networkState(mode)
 	if err != nil {
 		return core.Report{}, err
 	}

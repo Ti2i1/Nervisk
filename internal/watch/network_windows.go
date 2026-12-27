@@ -32,12 +32,20 @@ func adapterDetails(_ []net.Interface) map[int]adapterInfo {
 		}
 		if err == nil {
 			for adapter := first; adapter != nil; adapter = adapter.Next {
+				// The gateway lookup already contains all unicast IPv4 prefixes.
+				details := adapterInfo{prefixes: []netip.Prefix{}}
+				for u := adapter.FirstUnicastAddress; u != nil; u = u.Next {
+					if ip, ok := netip.AddrFromSlice(u.Address.IP()); ok && ip.Is4() && u.OnLinkPrefixLength <= 32 {
+						details.prefixes = append(details.prefixes, netip.PrefixFrom(ip, int(u.OnLinkPrefixLength)))
+					}
+				}
 				for gateway := adapter.FirstGatewayAddress; gateway != nil; gateway = gateway.Next {
 					if ip, ok := netip.AddrFromSlice(gateway.Address.IP()); ok && ip.Unmap().Is4() {
-						info[int(adapter.IfIndex)] = adapterInfo{gateway: ip.Unmap()}
+						details.gateway = ip.Unmap()
 						break
 					}
 				}
+				info[int(adapter.IfIndex)] = details
 			}
 		}
 		break

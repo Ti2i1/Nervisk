@@ -60,18 +60,19 @@ func (m *Monitor) reset(config core.WatchConfig) {
 func (m *Monitor) Snapshot() core.WatchState {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	out := m.state
-	// Networks and cached peers are replaced wholesale on each refresh.
-	out.History = append([]core.ProbeResult{}, m.state.History...)
-	if out.Config.Network != "" {
-		out.Peers = make([]core.Peer, 0, len(m.peers))
+	// Published slices are immutable. Rebuild the ordered list only after a
+	// peer changes, never for a second reader of the same observations.
+	if m.state.Peers == nil {
+		peers := make([]core.Peer, 0, len(m.peers))
 		for _, peer := range m.peers {
-			out.Peers = append(out.Peers, peer)
+			peers = append(peers, peer)
 		}
-		sortPeers(out.Peers)
+		sortPeers(peers)
+		m.state.Peers = peers
 	}
-	if out.Peers == nil {
-		out.Peers = []core.Peer{}
+	out := m.state
+	if out.History == nil {
+		out.History = []core.ProbeResult{}
 	}
 	if out.Networks == nil {
 		out.Networks = []core.LAN{}
@@ -127,24 +128,24 @@ func (m *Monitor) request() {
 func (m *Monitor) Run(ctx context.Context) {
 	var jobs sync.WaitGroup
 	defer jobs.Wait()
-	ticker := time.NewTicker(time.Second)
-	defer ticker.Stop()
-	var nextInventory time.Time
+	// Every configured check period is a multiple of the inventory period.
+	// A manual request wakes the loop immediately and starts a fresh cycle.
+	const inventoryPeriod = 15 * time.Second
+	timer := time.NewTimer(inventoryPeriod)
+	defer timer.Stop()
 	force := true
-	for {
+	for ctx.Err() == nil {
 		now := time.Now()
-		if force || !now.Before(nextInventory) {
-			m.refreshNetworks()
-			nextInventory = now.Add(15 * time.Second)
-		}
+		m.refreshNetworks()
 		m.schedule(ctx, &jobs, now.Unix(), force)
-		force = false
+		timer.Reset(max(time.Second, inventoryPeriod-time.Since(now)))
 		select {
 		case <-ctx.Done():
 			return
 		case <-m.reschedule:
 			force = true
-		case <-ticker.C:
+		case <-timer.C:
+			force = false
 		}
 	}
 }
@@ -186,8 +187,11 @@ func (m *Monitor) refreshNetworks() {
 			if !known || p.MAC != "" && p.MAC != mac {
 				p = core.Peer{Network: selected.Name, Address: ip.String(), Status: "cached"}
 			}
-			p.MAC = mac
-			m.peers[ip] = p
+			if !known || p.MAC != mac {
+				m.state.Peers = nil
+				p.MAC = mac
+				m.peers[ip] = p
+			}
 		}
 	}
 	switch {
@@ -229,10 +233,11 @@ func (m *Monitor) schedule(ctx context.Context, jobs *sync.WaitGroup, now int64,
 			}
 			if internet {
 				state.DNS, state.Internet = dns, connection
-				state.History = append(state.History, connection)
-				if len(state.History) > 60 {
-					state.History = state.History[1:]
+				history := state.History
+				if len(history) >= 60 {
+					history = history[1:]
 				}
+				state.History = append(history[:len(history):len(history)], connection)
 			}
 		})
 	}
@@ -263,6 +268,7 @@ func (m *Monitor) schedule(ctx context.Context, jobs *sync.WaitGroup, now int64,
 				return
 			}
 			p.Network, p.Address = lan.Name, r.address.String()
+			state.Peers = nil
 			m.peers[r.address] = observe(p, r, time.Now().Unix())
 		})
 		m.mu.Lock()

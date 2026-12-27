@@ -3,23 +3,26 @@ package application
 
 import (
 	"context"
+	"flag"
 	"log"
 	"os"
 	"path/filepath"
 	"sync"
 	"time"
 
+	"github.com/Ti2i1/SteadyNet/internal/integration"
 	"github.com/Ti2i1/SteadyNet/internal/monitor"
 	"github.com/Ti2i1/SteadyNet/internal/storage"
 )
 
 type App struct {
-	ctx      context.Context
-	Engine   *monitor.Engine
-	Registry *monitor.Registry
-	store    *storage.Store
-	cancel   context.CancelFunc
-	wg       sync.WaitGroup
+	ctx          context.Context
+	Engine       *monitor.Engine
+	Integrations *integration.Hub
+	Registry     *monitor.Registry
+	store        *storage.Store
+	cancel       context.CancelFunc
+	wg           sync.WaitGroup
 }
 
 func Open(parent context.Context, dir string) (*App, error) {
@@ -54,6 +57,27 @@ func Open(parent context.Context, dir string) (*App, error) {
 	a.wg.Go(func() { engine.Watch.Run(ctx) })
 	return a, nil
 }
+func IntegrationFlags(fs *flag.FlagSet) *integration.Config {
+	c := new(integration.Config)
+	fs.StringVar(&c.Listen, "api", "", "Device API listen IP:port (disabled by default)")
+	fs.StringVar(&c.Devices, "api-devices", "", "Comma-separated telemetry sender IDs")
+	fs.StringVar(&c.Cert, "api-cert", "", "Device API TLS certificate chain (PEM)")
+	fs.StringVar(&c.KeyFile, "api-key-file", "", "Device API TLS private key file (PEM)")
+	return c
+}
+
+func (a *App) StartIntegrations(c *integration.Config) error {
+	hub, err := integration.New(a.Engine)
+	if err != nil {
+		return err
+	}
+	if err := hub.Start(a.ctx, &a.wg, *c); err != nil {
+		return err
+	}
+	a.Integrations = hub
+	return nil
+}
+
 func (a *App) Close() error {
 	a.cancel()
 	a.Registry.Close()

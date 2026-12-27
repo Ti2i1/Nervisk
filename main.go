@@ -10,6 +10,7 @@ import (
 	"github.com/Ti2i1/SteadyNet/internal/application"
 	"github.com/Ti2i1/SteadyNet/internal/core"
 	"github.com/Ti2i1/SteadyNet/internal/flows"
+	"github.com/Ti2i1/SteadyNet/internal/integration"
 	"github.com/Ti2i1/SteadyNet/internal/monitor"
 	"github.com/Ti2i1/SteadyNet/internal/storage"
 	"github.com/wailsapp/wails/v2"
@@ -26,11 +27,18 @@ var icon []byte
 
 // Bridge exposes only the intended operations to the bundled webview.
 type Bridge struct {
-	ctx      context.Context
-	engine   *monitor.Engine
-	registry *monitor.Registry
+	ctx          context.Context
+	engine       *monitor.Engine
+	registry     *monitor.Registry
+	integrations *integration.Hub
 }
 
+func (b *Bridge) Integrations(mode string) (integration.Info, error) {
+	return b.integrations.Info(mode)
+}
+func (b *Bridge) Analyze(preview string) (string, error) {
+	return b.integrations.Analyze(b.ctx, preview)
+}
 func (b *Bridge) ConfigureWatch(mode string, config core.WatchConfig) error {
 	return b.engine.ConfigureWatch(mode, config)
 }
@@ -76,6 +84,7 @@ func main() {
 	data := flag.String("data", "", "data directory")
 	importFile := flag.String("import", "", "enroll one target from JSON and exit")
 	receivers := application.ReceiverFlags(flag.CommandLine)
+	integrations := application.IntegrationFlags(flag.CommandLine)
 	flag.Parse()
 	app, err := application.Open(context.Background(), *data)
 	if err != nil {
@@ -92,7 +101,11 @@ func main() {
 		log.Print(err)
 		return
 	}
-	b := &Bridge{engine: app.Engine, registry: app.Registry}
+	if err := app.StartIntegrations(integrations); err != nil {
+		log.Print(err)
+		return
+	}
+	b := &Bridge{engine: app.Engine, registry: app.Registry, integrations: app.Integrations}
 	err = wails.Run(&options.App{
 		Title: "SteadyNet", Width: 1480, Height: 940, MinWidth: 960, MinHeight: 660,
 		BackgroundColour: options.NewRGB(12, 17, 27),

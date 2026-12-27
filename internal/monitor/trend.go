@@ -16,7 +16,7 @@ func (e *Engine) Trend(ctx context.Context, mode, device, metric string, hours i
 	if hours != 3 && hours != 24 && hours != 168 {
 		return out, ErrInvalid
 	}
-	state, err := e.State(mode)
+	state, err := e.networkState(mode)
 	if err != nil {
 		return out, err
 	}

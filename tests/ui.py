@@ -49,6 +49,17 @@ def run(browser, url, directory, port):
     expect(page.locator("html")).to_have_attribute("data-theme","dark")
     button("Use light theme").click()
     expect(page.locator("html")).to_have_attribute("data-theme","light")
+    button("Settings").click()
+    page.get_by_role("combobox", name="Display refresh").select_option(label="30 seconds")
+    expect(page.locator("footer .cycle")).to_have_text("Refresh 30 s")
+    page.get_by_role("combobox", name="Display refresh").select_option(label="5 seconds")
+    button("Integrations").click()
+    expect(page.locator(".integrations .badge")).to_have_text(["Off", "Off"])
+    expect(page.locator(".integrations pre").last).to_contain_text('"mode": "demo"')
+    expect(button("Send for analysis")).to_have_count(0)
+    button("Refresh preview").click()
+    expect(page.locator(".integrations")).to_be_visible()
+    button("Overview").click()
     button("Open traffic analysis").click()
     button("15 min").click()
     label("Previous period").check()
@@ -223,7 +234,8 @@ def main():
         directory = Path(temp)
         server = ThreadingHTTPServer(("127.0.0.1",0), Health)
         threading.Thread(target=server.serve_forever,daemon=True).start()
-        proc = subprocess.Popen([str(BIN),"-port","0","-data",temp],stdout=subprocess.PIPE,text=True)
+        env = {k: v for k, v in os.environ.items() if not k.startswith("STEADYNET_")}
+        proc = subprocess.Popen([str(BIN),"-port","0","-data",temp],stdout=subprocess.PIPE,text=True,env=env)
         try:
             url = proc.stdout.readline().strip().split()[-1]
             chromium = os.getenv("CHROMIUM_PATH") or shutil.which("chromium")

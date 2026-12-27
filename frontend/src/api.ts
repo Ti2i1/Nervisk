@@ -1,6 +1,8 @@
-import type { Trend, Journal, FlowReport, Snapshot,Mode,Audit,Series,Enrollment,Report,Maintenance,WatchConfig } from './types'
+import type { IntegrationInfo, Trend, Journal, FlowReport, Snapshot,Mode,Audit,Series,Enrollment,Report,Maintenance,WatchConfig } from './types'
 
 interface Bridge{
+ Integrations:(mode:Mode)=>Promise<IntegrationInfo>
+ Analyze:(preview:string)=>Promise<string>
  ConfigureWatch:(mode:Mode,config:WatchConfig)=>Promise<void>
  CheckNow:(mode:Mode)=>Promise<void>
  Trend:(mode:Mode,device:string,metric:string,hours:number)=>Promise<Trend>
@@ -26,7 +28,7 @@ if(fragment.has('token')){
 }
 async function request<T>(route:string,parameters:Record<string,unknown>,post=false):Promise<T>{
  const headers:Record<string,string>={Authorization:'Bearer '+(sessionStorage.getItem('sn.key')??'')}
- const init:RequestInit={headers,method:post?'POST':'GET',signal:AbortSignal.timeout(15000)}
+ const init:RequestInit={headers,method:post?'POST':'GET',signal:AbortSignal.timeout(route==='analyze'?40000:15000)}
  if(post){init.body=JSON.stringify(parameters);headers['Content-Type']='application/json'}
  else route+='?'+new URLSearchParams(Object.entries(parameters).map(([k,v])=>[k,String(v)]))
  const response=await fetch('/api/v1/'+route,init)
@@ -35,6 +37,8 @@ async function request<T>(route:string,parameters:Record<string,unknown>,post=fa
  return response.json()
 }
 export const api={
+ integrations:(mode:Mode)=>bridge()?.Integrations(mode)??request<IntegrationInfo>('integrations',{mode}),
+ analyze:(preview:string)=>bridge()?.Analyze(preview)??request<string>('analyze',{preview},true),
  configureWatch:(mode:Mode,config:WatchConfig)=>bridge()?.ConfigureWatch(mode,config)??request<void>('watch',{mode,config},true),
  checkNow:(mode:Mode)=>bridge()?.CheckNow(mode)??request<void>('watch/check',{mode},true),
  trend:(mode:Mode,device:string,metric:string,hours:number)=>bridge()?.Trend(mode,device,metric,hours)??request<Trend>('trend',{mode,device,metric,hours}),

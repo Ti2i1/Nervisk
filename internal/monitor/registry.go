@@ -95,7 +95,7 @@ func (r *Registry) schedule(t core.Target) {
 	if t.Parent != "" {
 		initial.Links = []core.Link{{From: t.Parent, To: t.ID, Source: "Configured"}}
 	}
-	if err := r.engine.stage(initial, interval); err != nil {
+	if err := r.engine.Stage(initial, interval); err != nil {
 		log.Printf("target initialization: %v", err)
 	}
 	r.wg.Go(func() {

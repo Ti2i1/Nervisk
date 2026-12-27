@@ -2,7 +2,7 @@
  import {Monitor,Database,Palette,LayoutGrid} from '@lucide/svelte'
  import type {Mode} from './types'
  import {api} from './api'
- let {mode,setMode,dark=$bindable(),widgets=$bindable()}:{mode:Mode;setMode:(mode:Mode)=>void;dark:boolean;widgets:Record<string,boolean>}=$props()
+ let {mode,setMode,refreshSeconds=$bindable(),dark=$bindable(),widgets=$bindable()}:{mode:Mode;setMode:(mode:Mode)=>void;refreshSeconds:number;dark:boolean;widgets:Record<string,boolean>}=$props()
  const names:Record<string,string>={stats:'Summary',chart:'Port traffic',map:'Topology',alerts:'Active alarms',ports:'Port utilization'}
 </script>
 <div class="settings">
@@ -16,8 +16,16 @@
  </section>
  <section class="panel">
   <h2><Palette size={18}/>Appearance</h2>
-  <p>Your theme is saved on this device.</p>
+  <p>Your theme and refresh interval are saved on this device.</p>
   <div class="tabs"><button class={{active:dark}} onclick={()=>dark=true}>Dark</button><button class={{active:!dark}} onclick={()=>dark=false}>Light</button></div>
+  <label class="refresh">Display refresh
+   <select bind:value={refreshSeconds}>
+    <option value={5}>5 seconds</option>
+    <option value={15}>15 seconds</option>
+    <option value={30}>30 seconds</option>
+   </select>
+  </label>
+  <small>Longer intervals reduce display work. Monitoring continues at its configured rate, even when this window is hidden.</small>
  </section>
  <section class="panel">
   <h2><LayoutGrid size={18}/>Overview panels</h2>
@@ -44,6 +52,8 @@
 h2{display:flex;gap:12px;align-items:center;margin-bottom:18px}
 p{font-size:13px;color:var(--secondary);line-height:1.7;margin-bottom:17px}
 label{display:flex;align-items:center;gap:10px;padding:10px 0;cursor:pointer}
+.refresh{margin-top:8px;flex-wrap:wrap}
+small{line-height:1.55}
 dl{display:grid;grid-template-columns:1fr auto;gap:14px}
 dt{color:var(--secondary)}
 dd{margin:0;text-align:right}

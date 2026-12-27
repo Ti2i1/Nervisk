@@ -18,8 +18,9 @@ type segment struct {
 }
 
 type adapterInfo struct {
-	gateway netip.Addr
-	cache   map[netip.Addr]string
+	prefixes []netip.Prefix
+	gateway  netip.Addr
+	cache    map[netip.Addr]string
 }
 
 // Limit active checks to the directly attached part of a private LAN.
@@ -49,15 +50,22 @@ func networks() ([]segment, error) {
 	var result []segment
 	seen := map[string]bool{}
 	for _, nic := range interfaces {
-		addresses, err := nic.Addrs()
-		if err != nil {
+		if nic.Flags&net.FlagUp == 0 || nic.Flags&net.FlagBroadcast == 0 || nic.Flags&(net.FlagLoopback|net.FlagPointToPoint) != 0 {
 			continue
 		}
-		for _, address := range addresses {
-			prefix, err := netip.ParsePrefix(address.String())
+		prefixes := info[nic.Index].prefixes
+		if prefixes == nil {
+			addresses, err := nic.Addrs()
 			if err != nil {
 				continue
 			}
+			for _, address := range addresses {
+				if prefix, err := netip.ParsePrefix(address.String()); err == nil {
+					prefixes = append(prefixes, prefix)
+				}
+			}
+		}
+		for _, prefix := range prefixes {
 			lan, ok := localSegment(nic, prefix, info[nic.Index])
 			if ok && !seen[lan.ID] {
 				result = append(result, lan)
