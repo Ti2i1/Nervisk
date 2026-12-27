@@ -199,7 +199,7 @@ func TestLoadScenario(t *testing.T) {
 	peakDisk := bytes()
 	initialCPU := cpu()
 	start := time.Now()
-	reg, err := startRegistry(ctx, engine, poll)
+	reg, err := startRegistry(ctx, engine, poll, DefaultPollConfig())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -248,7 +248,7 @@ func TestLoadScenario(t *testing.T) {
 		if elapsed >= duration {
 			break
 		}
-		maxQueue = max(maxQueue, reg.waiting.Load())
+		maxQueue = max(maxQueue, int64(len(reg.ready)))
 		goroutines = max(goroutines, runtime.NumGoroutine())
 		if firstSweep == 0 && count > 0 && seen.Load() == int64(count) {
 			firstSweep = elapsed

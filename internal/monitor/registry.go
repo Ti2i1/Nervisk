@@ -6,13 +6,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"log"
 	"os"
 	"slices"
 	"strconv"
 	"strings"
-	"sync"
-	"sync/atomic"
 	"time"
 
 	"github.com/Ti2i1/SteadyNet/internal/collector"
@@ -49,104 +46,18 @@ func readSecret(t core.Target) (core.Secret, error) {
 	return s, s.Validate(t)
 }
 
-type job struct {
-	target core.Target
-	cancel context.CancelFunc
-}
-
-// Registry owns all scheduled targets. One worker per target prevents
-// overlapping cycles, with a shared cap on simultaneous network operations.
-type Registry struct {
-	ctx     context.Context
-	mu      sync.Mutex
-	jobs    map[string]job
-	wg      sync.WaitGroup
-	slots   chan struct{}
-	engine  *Engine
-	closed  bool
-	poll    pollFunc
-	waiting atomic.Int64
-}
-
-type pollFunc func(context.Context, core.Target, time.Duration) core.Reading
-
-func StartRegistry(ctx context.Context, e *Engine) (*Registry, error) {
-	return startRegistry(ctx, e, pollTarget)
-}
-
-func startRegistry(ctx context.Context, e *Engine, poll pollFunc) (*Registry, error) {
-	targets, err := e.store.Targets()
-	if err != nil {
-		return nil, err
-	}
-	registry := &Registry{poll: poll, ctx: ctx, engine: e, slots: make(chan struct{}, 8), jobs: map[string]job{}}
-	registry.mu.Lock()
-	defer registry.mu.Unlock()
-	for _, t := range targets {
-		registry.schedule(t)
-	}
-	return registry, nil
-}
-func (r *Registry) Close() {
-	r.mu.Lock()
-	r.closed = true
-	for _, j := range r.jobs {
-		j.cancel()
-	}
-	r.mu.Unlock()
-	r.wg.Wait()
-}
-func (r *Registry) schedule(t core.Target) {
-	ctx, cancel := context.WithCancel(r.ctx)
-	r.jobs[t.ID] = job{target: t, cancel: cancel}
-	interval := time.Duration(t.Interval) * time.Second
+func placeholder(t core.Target) observation {
 	initial := core.Reading{Device: core.Device{ID: t.ID, Name: t.Name, Address: t.Host, Site: t.Site, Kind: "service", Source: strings.ToUpper(t.Protocol), Status: "unknown", Message: "Waiting for the first poll"}}
 	if t.Parent != "" {
 		initial.Links = []core.Link{{From: t.Parent, To: t.ID, Source: "Configured"}}
 	}
-	if err := r.engine.Stage(initial, interval); err != nil {
-		log.Printf("target initialization: %v", err)
-	}
-	r.wg.Go(func() {
-		timer := time.NewTimer(0)
-		defer timer.Stop()
-		for {
-			select {
-			case <-ctx.Done():
-				return
-			case <-timer.C:
-			}
-			r.waiting.Add(1)
-			select {
-			case <-ctx.Done():
-				r.waiting.Add(-1)
-				return
-			case r.slots <- struct{}{}:
-			}
-			r.waiting.Add(-1)
-			start := time.Now()
-			result := r.poll(ctx, t, interval)
-			<-r.slots
-			r.mu.Lock()
-			if ctx.Err() != nil {
-				r.mu.Unlock()
-				return
-			}
-			if err := r.engine.Apply(result, time.Now(), interval); err != nil {
-				log.Printf("target measurement: %v", err)
-			}
-			r.mu.Unlock()
-			timer.Reset(max(time.Second, interval-time.Since(start)))
-		}
-	})
+	return observation{initial, time.Duration(t.Interval) * time.Second}
 }
-func pollTarget(parent context.Context, t core.Target, interval time.Duration) core.Reading {
+func pollTarget(ctx context.Context, t core.Target, _ time.Duration) core.Reading {
 	secret, err := readSecret(t)
 	if err != nil {
-		return core.Reading{Device: core.Device{ID: t.ID, Name: t.Name, Site: t.Site, Address: t.Host, Status: "unknown", Source: "SNMP", Message: "Credentials are missing or locked"}}
+		return core.Reading{Device: core.Device{ID: t.ID, Name: t.Name, Site: t.Site, Address: t.Host, Status: "unknown", Failure: "auth", Source: "SNMP", Message: "Credentials are missing or locked"}}
 	}
-	ctx, cancel := context.WithTimeout(parent, min(20*time.Second, interval-time.Second))
-	defer cancel()
 	return collector.Poll(ctx, t, secret)
 }
 func bad(message string) error { return fmt.Errorf("%w: %s", ErrInvalid, message) }
@@ -193,8 +104,9 @@ func (r *Registry) add(in core.Enrollment) (string, error) {
 			return "", bad("a device with this name already exists at this site")
 		}
 	}
-	if len(r.jobs) >= 256 {
-		return "", bad("the limit of 256 local targets has been reached")
+	if len(r.jobs) >= r.cfg.MaxTargets {
+		r.rejected.Add(1)
+		return "", bad(fmt.Sprintf("the configured limit of %d targets has been reached", r.cfg.MaxTargets))
 	}
 	key := t.Protocol == "snmp" && t.Profile == ""
 	if key {
@@ -212,7 +124,10 @@ func (r *Registry) add(in core.Enrollment) (string, error) {
 		}
 		return "", err
 	}
-	r.schedule(t)
+	if err := r.engine.stage([]observation{placeholder(t)}); err != nil {
+		return "", err
+	}
+	r.enqueue(t)
 	return t.ID, nil
 }
 func (r *Registry) Remove(id string) error {
@@ -233,8 +148,7 @@ func (r *Registry) Remove(id string) error {
 	if err := r.engine.remove(j.target); err != nil {
 		return err
 	}
-	j.cancel()
-	delete(r.jobs, id)
+	r.unschedule(j)
 	if j.target.Protocol == "snmp" && j.target.Profile == "" {
 		err := keyring.Delete(keyService, credentialID(j.target))
 		if err != nil && !errors.Is(err, keyring.ErrNotFound) {

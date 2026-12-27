@@ -14,6 +14,9 @@ const (
 )
 
 type Device struct {
+	Failure     string   `json:"failure,omitempty"`
+	LastAttempt int64    `json:"lastAttempt,omitempty"`
+	NextPoll    int64    `json:"nextPoll,omitempty"`
 	Sensors     []Sensor `json:"sensors,omitempty"`
 	Sent        int      `json:"-"`
 	Received    int      `json:"-"`

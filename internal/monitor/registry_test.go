@@ -66,15 +66,14 @@ func TestKeyring(t *testing.T) {
 	room := core.Target{ID: "device", Name: "Switch", Host: "localhost", Protocol: "snmp", Version: "2c", Interval: 30}
 	secret := core.Secret{Community: "sample"}
 	e := open(t)
-	r, err := StartRegistry(context.Background(), e)
+	r, err := startRegistry(t.Context(), e, func(ctx context.Context, _ core.Target, _ time.Duration) core.Reading {
+		<-ctx.Done()
+		return core.Reading{}
+	}, DefaultPollConfig())
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer r.Close()
-	// Keep polling blocked while checking secret isolation.
-	for range cap(r.slots) {
-		r.slots <- struct{}{}
-	}
 	id, err := r.Add(core.Enrollment{Target: room, Secret: secret})
 	if err != nil {
 		t.Fatal(err)
