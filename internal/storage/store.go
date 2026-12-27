@@ -19,6 +19,7 @@ type Store struct {
 	db        *sql.DB
 	path      string
 	owner     *os.File
+	backupMu  sync.Mutex
 	closeOnce sync.Once
 	closeErr  error
 }
@@ -63,6 +64,8 @@ func Open(path string) (*Store, error) {
 
 func (s *Store) Close() error {
 	s.closeOnce.Do(func() {
+		s.backupMu.Lock()
+		defer s.backupMu.Unlock()
 		if s.db != nil {
 			s.closeErr = s.db.Close()
 		}
@@ -73,23 +76,16 @@ func (s *Store) Close() error {
 	return s.closeErr
 }
 
-func migrate(db *sql.DB) error {
-	if _, err := db.Exec(`PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL;
- PRAGMA synchronous=NORMAL; PRAGMA cache_size=-8192; PRAGMA foreign_keys=ON;`); err != nil {
-		return err
-	}
-	var version int
-	if err := db.QueryRow("PRAGMA user_version").Scan(&version); err != nil {
-		return err
-	}
-	if version > 6 {
-		return fmt.Errorf("unsupported schema version %d", version)
-	}
-	if version == 6 {
-		return nil
-	}
-	_, err := db.Exec(`BEGIN IMMEDIATE;
- CREATE TABLE IF NOT EXISTS samples (
+const schemaVersion = 6
+
+// Versions 0 through 5 share the original idempotent upgrade to version 6.
+// Later versions each carry their own ordered DDL. Keep schema and version
+// in the same transaction so interrupted upgrades can be safely retried.
+var migrations = [...]struct {
+	version int
+	sql     string
+}{
+	{6, ` CREATE TABLE IF NOT EXISTS samples (
    port TEXT NOT NULL, ts INTEGER NOT NULL, rx REAL, tx REAL,
    PRIMARY KEY(port,ts)
  ) WITHOUT ROWID;
@@ -133,8 +129,46 @@ func migrate(db *sql.DB) error {
    interval INTEGER NOT NULL CHECK(interval IN (60,300,900)),
    internet INTEGER NOT NULL CHECK(internet IN (0,1))
  );
- PRAGMA user_version=6; COMMIT;`)
-	return err
+`},
+}
+
+func migrate(db *sql.DB) error {
+	var version int
+	if err := db.QueryRow("PRAGMA user_version").Scan(&version); err != nil {
+		return err
+	}
+	if version < 0 || version > schemaVersion {
+		return fmt.Errorf("unsupported schema version %d", version)
+	}
+	if _, err := db.Exec(`PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL;
+ PRAGMA synchronous=NORMAL; PRAGMA cache_size=-8192; PRAGMA foreign_keys=ON;
+ PRAGMA trusted_schema=OFF;`); err != nil {
+		return err
+	}
+	if version == schemaVersion {
+		return nil
+	}
+	tx, err := db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	for _, m := range migrations {
+		if m.version <= version {
+			continue
+		}
+		if _, err = tx.Exec(m.sql); err != nil {
+			return fmt.Errorf("upgrade to schema %d: %w", m.version, err)
+		}
+		if _, err = tx.Exec(fmt.Sprintf("PRAGMA user_version=%d", m.version)); err != nil {
+			return err
+		}
+		version = m.version
+	}
+	if version != schemaVersion {
+		return errors.New("missing database migration")
+	}
+	return tx.Commit()
 }
 
 func (s *Store) Limits(mode string) (map[string]int, error) {
