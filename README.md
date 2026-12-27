@@ -82,6 +82,17 @@ An ESP32 can report measurements and receive live network status in the same res
 
 </details>
 
+## Install a development build
+
+Extract the complete archive for your platform. Check its SHA-256 digest against the accompanying `SHA256SUMS`. Run the installer from the extracted directory as your regular user.
+
+| Platform | Command |
+| --- | --- |
+| Windows PowerShell | `./install-user.ps1` |
+| Linux | `sh install-user.sh` |
+
+Each build gets a revision-specific directory and a Nervisk shortcut. Before switching versions, run `steadyctl backup` and `steadyctl stop` with the previous build. The Linux package includes an optional user service template. Installation creates the launcher and leaves service activation to you.
+
 ## Build from source
 
 Use Go 1.27.5 or later, Node.js 24 or later and npm. Build the frontend first so Go can embed the client. The desktop uses Wails 2. Windows requires the WebView2 Runtime.

@@ -1,0 +1,15 @@
+[Unit]
+Description=Nervisk local monitoring service
+
+[Service]
+Type=simple
+ExecStart="%h/.local/share/SteadyNet/@BUILD@/steadynetd" -no-web
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=45
+NoNewPrivileges=true
+PrivateTmp=true
+UMask=0077
+
+[Install]
+WantedBy=default.target

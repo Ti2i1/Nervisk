@@ -16,7 +16,7 @@ os.chdir(ROOT)
 
 
 def run(*cmd):
-    return subprocess.check_output(cmd, text=True).strip()
+    return subprocess.check_output(cmd, text=True, encoding="utf-8").strip()
 
 
 def licenses(root, name):
@@ -24,7 +24,7 @@ def licenses(root, name):
                    if p.is_file() and p.name.lower().startswith(("licen", "copying", "notice")))
     if not paths:
         raise RuntimeError(f"No notice for {name} in {root}")
-    return [f"\n--- {name} ({p.name}) ---\n\n" + p.read_text(errors="replace") for p in paths]
+    return [f"\n--- {name} ({p.name}) ---\n\n" + p.read_text(encoding="utf-8", errors="replace") for p in paths]
 
 
 def notices(binaries):
@@ -54,16 +54,27 @@ def notices(binaries):
 
 
 def archive(pair, destination, revision):
+    if pair not in {"windows-amd64", "windows-arm64", "linux-amd64", "linux-arm64"}:
+        raise ValueError("Unsupported target")
     windows = pair.startswith("windows")
     suffix = ".exe" if windows else ""
     folder = ROOT / "bin" / pair
-    binaries = [folder / (command + suffix) for command in ("SteadyNet", "steadynetd")]
-    label = "SteadyNet-0.1.0-alpha-" + pair
+    binaries = [folder / (command + suffix) for command in ("SteadyNet", "steadynetd", "steadyctl")]
+    for binary in binaries:
+        info = run("go", "version", "-m", str(binary)).splitlines()
+        for key, value in zip(("GOOS", "GOARCH"), pair.split("-")):
+            if not any(line.strip() == f"build\t{key}={value}" for line in info):
+                raise ValueError(f"{binary.name} does not match {pair}")
+    label = "Nervisk-0.2.0-dev-" + pair
     files = {f.name: f for f in binaries}
-    files["QUICKSTART.md"] = ROOT / "docs" / "QUICKSTART.md"
+    for doc in ["QUICKSTART.md", "MANAGEMENT.md", "INTEGRATIONS.md", "openapi.yaml", "foundation/PROFILES.md"]:
+        files["docs/" + doc] = ROOT / "docs" / doc
+    extras = ["install-user.ps1"] if windows else ["install-user.sh", "steadynet.service", "icon.png"]
+    for item in extras:
+        files[item] = ROOT / "packaging" / item
     files["LICENSE"] = ROOT / "LICENSE"
     folder.mkdir(exist_ok=True, parents=True)
-    (folder / "THIRD_PARTY.txt").write_text(notices(binaries))
+    (folder / "THIRD_PARTY.txt").write_text(notices(binaries), encoding="utf-8")
     (folder / "REVISION").write_text(revision + "\n")
     for item in ("THIRD_PARTY.txt", "REVISION"):
         files[item] = folder / item
@@ -83,7 +94,7 @@ def archive(pair, destination, revision):
                 info = z.gettarinfo(str(f), label + "/" + name)
                 info.uid = info.gid = 0
                 info.uname = info.gname = "root"
-                info.mode = 0o755 if f in binaries else 0o644
+                info.mode = 0o755 if f in binaries or f.name == "install-user.sh" else 0o644
                 with f.open("rb") as stream:
                     z.addfile(info, stream)
         with tarfile.open(path) as z:
@@ -91,6 +102,11 @@ def archive(pair, destination, revision):
                 assert z.extractfile(label + "/" + name).read() == f.read_bytes()
     print(path, path.stat().st_size)
     return path
+
+
+def digest(path):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
 def main():
@@ -104,10 +120,10 @@ def main():
     revision = run("git", "rev-parse", "HEAD")
     paths = [archive(pair, args.out, revision) for pair in (
         args.pairs or ("windows-amd64", "linux-amd64", "windows-arm64", "linux-arm64"))]
-    src = args.out / "SteadyNet-source.zip"
-    run("git", "archive", "--prefix=SteadyNet/", "--format=zip", "-o", str(src), "HEAD")
+    src = args.out / "Nervisk-source.zip"
+    run("git", "archive", "--prefix=Nervisk/", "--format=zip", "-o", str(src), "HEAD")
     paths.append(src)
-    sums = "".join(hashlib.sha256(path.read_bytes()).hexdigest() + "  " + path.name + "\n" for path in paths)
+    sums = "".join(digest(path) + "  " + path.name + "\n" for path in paths)
     (args.out / "SHA256SUMS").write_text(sums)
 
 

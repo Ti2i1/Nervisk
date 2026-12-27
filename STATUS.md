@@ -27,7 +27,7 @@ This page describes the 0.2 development line. **Ready** means a specific path ha
 
 ## Ordered backlog
 
-1. **Package and validate the shared service.** Test the installed desktop and the service supervisor on supported operating systems. Add restart and upgrade drills on small machines.
+1. **Validate installed builds.** Exercise the installed desktop and the service supervisor on supported operating systems. Add restart and upgrade drills on small machines.
 2. **Verification and releases.** Extend the [five measured scenarios](docs/foundation/RESULTS.md) to multiple clients and longer exporter bursts. Validate the system-wide RAM budget on physical 4 GB hardware.
 3. **Secure integrations.** Add replay protection, sender timestamps, optional client certificates and role boundaries. Require explicit scopes for multi-site access.
 4. **Protocol coverage.** Validate device profiles on hardware before expanding discovery and adding new collectors. Preserve unknown readings across outages.

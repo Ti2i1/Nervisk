@@ -4,6 +4,7 @@
 
 The development line keeps the SteadyNet application identifiers and existing data paths. The operating model and resource limits are documented in the [quick start](docs/QUICKSTART.md).
 
+- Added per-user installers, versioned shortcuts, package checksums and installation tests for the desktop, daemon and CLI.
 - Updated the desktop and web console to show Nervisk, with new screenshots of the built-in demo in both themes. Existing installations keep their file and credential paths.
 - Moved data ownership into the service. Added `steadyctl`, private TLS sessions, read-only browser access, one-time launch links, automatic reconnects and a verified online backup and offline restore workflow.
 - Replaced one timer and goroutine per target with a bounded worker pool and a shared deadline queue. Added backoff, cancellation, failure classification, admission control and committed-result counters.
