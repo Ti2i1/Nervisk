@@ -2,7 +2,9 @@
 
 ## Launch
 
-On Windows, start **SteadyNet.exe** with the WebView2 Runtime installed. On Linux, run **./SteadyNet** with GTK 3 and WebKitGTK 4.1. The native app uses Wails. For browser access run **steadynetd** and open the full session link printed in the terminal. The service listens on 127.0.0.1, port 9731 by default. Keep the token private. Use `-port 0` for an automatic port.
+On Windows, start **SteadyNet.exe** with the WebView2 Runtime installed. On Linux, run **./SteadyNet** with GTK 3 and WebKitGTK 4.1. Keep **steadynetd** and **steadyctl** next to the native Wails application. It connects to the current user's service or starts it automatically. Closing the desktop leaves monitoring running. Use `steadyctl status` to inspect the service and `steadyctl stop` to shut it down.
+
+For browser access, run `steadyctl open` for read-only access or `steadyctl open --operator` for configuration. A manually started `steadynetd` uses port 9731 on 127.0.0.1 by default. An automatic launch uses an available port. Use `-no-web` to disable the browser entirely. See [service and CLI](MANAGEMENT.md).
 
 Select **Demo network** to explore simulated devices. Press **Ctrl+K** to find a device or port. Switch to **Live network** to see local interfaces and configured targets. Allow two samples for a rate to appear. Local counters update every five seconds. Pausing the display leaves collection running. To reduce display work, select **Settings → Display refresh** and choose 15 or 30 seconds. A hidden console resumes with a fresh reading when it becomes visible.
 
@@ -39,7 +41,7 @@ For a service installation, save a target definition as target.json.
 }
 ```
 
-Supply STEADYNET_CORE_AUTH and STEADYNET_CORE_PRIVACY in the process environment at import and runtime. For v1 or v2c use STEADYNET_CORE_COMMUNITY. Run `steadynetd -import target.json` with the same data directory as the service. Import accepts one JSON object up to 8 KiB. Keep credentials outside the file.
+Supply STEADYNET_CORE_AUTH and STEADYNET_CORE_PRIVACY in the process environment at import and runtime. For v1 or v2c use STEADYNET_CORE_COMMUNITY. Stop the owner before running `steadynetd -import target.json` with the same data directory as the service. Import accepts one JSON object up to 8 KiB. Keep credentials outside the file.
 
 ## Discovery and inventory
 
@@ -73,7 +75,7 @@ For SNMPv1/v2c traps, add `-traps 127.0.0.1:1162` and supply a separate STEADYNE
 
 ## Data and limits
 
-By default, metrics.db lives in the SteadyNet folder under the user configuration directory. Override it with `-data`. Use a separate directory per running instance. Stop the application and service before copying the whole directory for backup. Back up the credential store separately. Protect the unencrypted SQLite files with local permissions and disk encryption.
+By default, metrics.db lives in the SteadyNet folder under the user configuration directory. Override it with `-data`. All clients of one service share the same directory. Separate services need separate directories. Run `steadyctl backup` to save a consistent snapshot. Never copy a live SQLite file in isolation. Back up the credential store separately. Protect the unencrypted SQLite files with local permissions and disk encryption.
 
 The standard profile keeps seven days of raw port and sensor readings, 30 days of port history including hourly aggregates, 24 hours of flow totals and 90 days of closed alarms and hourly availability. The console lists all open and the latest 200 closed alarms. There are up to 1,000 configured targets, eight concurrent checks by default and up to 512 interfaces per SNMP target. Select a [resource profile](foundation/PROFILES.md) and test your own hardware.
 

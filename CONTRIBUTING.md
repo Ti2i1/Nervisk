@@ -1,4 +1,4 @@
-# Contributing to SteadyNet
+# Contributing to Nervisk
 
 Create a focused branch and describe the user-visible change, the checks you ran and any remaining limitations. See [Project status](STATUS.md) for current priorities.
 
@@ -18,6 +18,7 @@ npm --prefix frontend run check
 npm --prefix frontend run build
 go test ./...
 go vet ./...
+go build -trimpath -o bin/ ./cmd/...
 go test -race ./...
 ```
 
@@ -26,6 +27,7 @@ The race detector needs a supported CGO toolchain. Install Playwright in a Pytho
 ```sh
 python -m pip install playwright
 python -m playwright install chromium
+python tests/lifecycle.py
 python tests/ui.py
 python tests/receivers.py
 python tests/device_api.py

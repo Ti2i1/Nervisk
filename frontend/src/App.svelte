@@ -40,7 +40,7 @@
  function loadWidgets(){
   try{return {...defaults,...JSON.parse(localStorage.getItem('sn.widgets')||'{}')}}catch{return defaults}
  }
- const auditNames:Record<string,string>={watch:'Network watch settings',ack:'Alarm acknowledged',maintenance:'Maintenance window',threshold:'Threshold changed',add:'Target added',remove:'Target removed'}
+ const auditNames:Record<string,string>={backup:'Backup requested',stop:'Service stop requested',watch:'Network watch settings',ack:'Alarm acknowledged',maintenance:'Maintenance window',threshold:'Threshold changed',add:'Target added',remove:'Target removed'}
  let widgets=$state<Record<string,boolean>>(loadWidgets())
  let dark=$state(localStorage.getItem('sn.theme')==='dark')
  const initialMode:Mode=localStorage.getItem('sn.mode')==='live'?'live':'demo'
@@ -56,6 +56,7 @@
  let limitDialog:HTMLDialogElement,editing=$state<Port>(),value=$state(85),saving=$state(false),saveError=$state('')
  let main:HTMLElement,ready=$state(false)
  let sequence=0,toastTimer:number
+ let failures=$state(0),readOnly=$state(false)
  let current=$derived(nav.find(item=>item.id===page)!)
  let rows=$derived(snapshot?.devices.flatMap(device=>device.ports.map(port=>({device,port})))??[])
  let detail=$derived(snapshot?.devices.find(d=>d.id===selectedDevice))
@@ -85,15 +86,16 @@
    const [s,a]=await Promise.all([api.state(source),page==='audit'?api.audit(source):Promise.resolve(null)])
    if(req!==sequence||mode!==source)return
    if(a)audit=a
-   snapshot=s;error=''
+   snapshot=s;error='';failures=0;readOnly=api.readOnly()
    if(!s.devices.some(d=>d.ports.some(p=>p.id===portId)))portId=s.devices.find(d=>d.ports.length)?.ports[0].id??''
-  }catch(e){if(req===sequence)error=errorText(e)}
+  }catch(e){if(req===sequence){error=errorText(e);failures=Math.min(6,failures+1)}}
   finally{if(req===sequence)refreshing=false}
  }
  // Arm a single timer only after a response. Hidden and paused views need no timer.
  $effect(()=>{
   if(!ready||!visible||paused||refreshing)return
-  const timer=window.setTimeout(refresh,refreshSeconds*1000)
+  const delay=failures?Math.min(30,2**(failures-1)):refreshSeconds
+  const timer=window.setTimeout(refresh,delay*1000)
   return ()=>clearTimeout(timer)
  })
  onMount(()=>{
@@ -128,6 +130,7 @@
   try{await api.ack(mode,a.id);notify('Alarm acknowledged');await refresh()}catch(e){notify(errorText(e))}
  }
  async function edit(port:Port){
+  if(readOnly){notify('Read-only session. Run steadyctl open --operator to edit thresholds.');return}
   editing=port;value=port.threshold;saveError='';await tick();limitDialog.showModal()
  }
  async function saveLimit(e:SubmitEvent){
@@ -270,7 +273,7 @@
        {#if !audit.length}<div class="empty"><ScrollText size={22}/>No changes yet</div>{/if}
       </section>
      {:else}
-      <Preferences bind:refreshSeconds bind:dark bind:widgets {mode} {setMode}/>
+      <Preferences updated={snapshot.time} bind:refreshSeconds bind:dark bind:widgets {mode} {setMode}/>
      {/if}
     {:else if !error}
      <div class="empty"><Activity size={24}/>Loading data…</div>
@@ -283,9 +286,10 @@
    {#if snapshot}
     <span class="status-source">{mode==='demo'?'Simulated data':'Live measurements'}</span>
     <span class="clock">{paused?'Paused':'Updated '+clock(snapshot.time)}</span>
-    {#if !paused}<span class="cycle">Refresh {refreshSeconds} s</span>{/if}
+    {#if !paused}<span class="cycle">{failures?'Retry interval '+Math.min(30,2**(failures-1))+' s':'Refresh '+refreshSeconds+' s'}</span>{/if}
    {/if}
-   <span class="version">0.1.0 Alpha</span>
+   {#if readOnly}<span class="role">Read only</span>{/if}
+   <span class="version">0.2.0 dev</span>
   </footer>
  </div>
 

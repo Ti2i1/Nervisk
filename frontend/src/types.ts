@@ -9,7 +9,7 @@ export interface IntegrationInfo {
 }
 export type Page='integrations'|'watch'|'neighbors'|'events'|'flows'|'health'|'overview'|'devices'|'traffic'|'map'|'alarms'|'audit'|'settings'
 export type Status='up'|'warning'|'down'|'unknown'|'disabled'
-export interface Point{ time:number;rx:number;tx:number;valid:boolean }
+export interface Point{ time:number;rx:number;tx:number;valid:boolean;aggregated?:boolean }
 export interface Port extends Point{fcsErrors?:number;
  id:string;name:string;alias:string;speed:number;mtu:number;mac:string;duplex:string;
  status:Status;errors:number;discards:number;threshold:number
@@ -71,7 +71,7 @@ export interface WatchState {
  nextTest: number
  notice: string
 }
-export interface Series{start:number;end:number;step:number;points:Point[]}
+export interface Series{source:"simulated"|"live";start:number;end:number;step:number;points:Point[]}
 export interface Audit{time:number;action:string;subject:string;value:number}
 export type PortRow={device:Device;port:Port}
 export interface Enrollment{
@@ -111,3 +111,15 @@ export interface Sensor {
 }
 export interface TrendPoint{time:number;low:number;high:number;mean:number;samples:number}
 export interface Trend{start:number;end:number;step:number;points:TrendPoint[]}
+
+export interface ServiceHealth {
+ status:'ok'|'degraded'
+ uptimeSeconds:number
+ internalErrors:number
+ heapBytes:number
+ polling:{workers:number;busy:number;queued:number;targets:number;limit:number;committed:number;writeErrors:number}
+ budget:{rawDays:number;archiveDays:number;flowHours:number;alarmDays:number;cacheMiB:number}
+ space:{known:boolean;freeBytes:number;low:boolean}
+ flowArchiveAvailable:boolean
+ unsavedFlowMinutes:number
+}

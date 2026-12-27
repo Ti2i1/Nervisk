@@ -1,8 +1,16 @@
 <script lang="ts">
  import {Monitor,Database,Palette,LayoutGrid} from '@lucide/svelte'
- import type {Mode} from './types'
+ import type {Mode,ServiceHealth} from './types'
  import {api} from './api'
- let {mode,setMode,refreshSeconds=$bindable(),dark=$bindable(),widgets=$bindable()}:{mode:Mode;setMode:(mode:Mode)=>void;refreshSeconds:number;dark:boolean;widgets:Record<string,boolean>}=$props()
+ let {updated,mode,setMode,refreshSeconds=$bindable(),dark=$bindable(),widgets=$bindable() }:{updated:number;mode:Mode;setMode:(mode:Mode)=>void;refreshSeconds:number;dark:boolean;widgets:Record<string,boolean>}=$props()
+ let health=$state.raw<ServiceHealth>()
+ let unavailable=$state(false)
+ $effect(()=>{
+  void updated
+  let dead=false
+  api.health().then(h=>{if(!dead){health=h;unavailable=false}}).catch(()=>{if(!dead)unavailable=true})
+  return ()=>{dead=true}
+ })
  const names:Record<string,string>={stats:'Summary',chart:'Port traffic',map:'Topology',alerts:'Active alarms',ports:'Port utilization'}
 </script>
 <div class="settings">
@@ -36,12 +44,22 @@
  <section class="panel">
   <h2><Monitor size={18}/>SteadyNet</h2>
   <dl>
-   <dt>Version</dt><dd>0.1.0</dd>
+   <dt>Version</dt><dd>0.2.0 development</dd>
    <dt>Interface</dt><dd>{api.native()?'Desktop · Wails':'Local service · Browser'}</dd>
    <dt>Database</dt><dd>SQLite</dd>
    <dt>Local poll interval</dt><dd>Every 5 seconds</dd>
-   <dt>Reading retention</dt><dd>7 days</dd>
-   <dt>Resolved alarms</dt><dd>90 days</dd>
+   <dt>Access</dt><dd>{api.readOnly()?'Read only':'Operator'}</dd>
+   {#if unavailable}
+    <dt>Service</dt><dd class="down">Health unavailable</dd>
+   {:else if health}
+    <dt>Service</dt><dd class={health.status==='ok'?'up':'down'}>{health.status==='ok'?'Healthy':'Degraded'}</dd>
+    <dt>Targets</dt><dd>{health.polling.targets} / {health.polling.limit}</dd>
+    <dt>Polling</dt><dd>{health.polling.busy} / {health.polling.workers} busy · {health.polling.queued} queued</dd>
+    <dt>Port history</dt><dd>{health.budget.rawDays} d raw · {health.budget.archiveDays} d total</dd>
+    <dt>Flow archive</dt><dd>{health.flowArchiveAvailable?health.budget.flowHours+' hours':'Unavailable'}</dd>
+    <dt>Resolved alarms</dt><dd>{health.budget.alarmDays} days</dd>
+    <dt>Disk space</dt><dd class={{down:health.space.low}}>{!health.space.known?'Unknown':health.space.low?'Low · writes suspended':(health.space.freeBytes/1073741824).toFixed(1)+' GiB free'}</dd>
+   {/if}
    <dt>License</dt><dd>MIT</dd>
   </dl>
  </section>

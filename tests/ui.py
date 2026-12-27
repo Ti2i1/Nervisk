@@ -1,5 +1,6 @@
 """Offline application smoke test. Uses an ephemeral data directory and loopback target."""
 from csv import DictReader
+from service import launch_link, ready, start, stop
 from pathlib import Path
 import os
 import shutil
@@ -35,7 +36,7 @@ def run(browser, url, directory, port):
     page.goto(url)
     expect(page.locator("h1")).to_have_text("Network overview")
     page.wait_for_selector(".graph path")
-    assert "token=" not in page.url
+    assert "#" not in page.url
     for w in [390, 768, 960, 1024, 1152, 1280, 1440]:
         page.set_viewport_size({"width": w, "height": 940})
         page.evaluate("document.fonts.ready")
@@ -229,6 +230,36 @@ def run(browser, url, directory, port):
     page.close()
 
 
+def reconnect(browser, directory):
+    proc, session = start(directory)
+    page = browser.new_page(viewport={"width": 1440, "height": 940})
+    page.set_default_timeout(12000)
+    try:
+        page.goto(launch_link(session, reader=True))
+        expect(page.locator("footer .role")).to_have_text("Read only")
+        assert "#" not in page.url
+        page.get_by_role("button", name="Settings", exact=True).click()
+        expect(page.get_by_text("8 busy", exact=False)).to_be_visible()
+        page.get_by_role("button", name="Live network", exact=True).last.click()
+        page.get_by_role("button", name="Devices", exact=True).click()
+        expect(page.get_by_role("button", name="Add target", exact=True)).to_be_disabled()
+        stop(proc, directory)
+        expect(page.locator("footer .down")).to_contain_text("Disconnected", timeout=12000)
+        proc, _ = start(directory, "-profile", "small", port=session["web"].split(":")[-1])
+        expect(page.locator("footer .up")).to_contain_text("Connected", timeout=15000)
+        expect(page.locator("h1")).to_have_text("Devices")
+        expect(page.locator("footer .role")).to_have_text("Read only")
+        page.get_by_role("button", name="Settings", exact=True).click()
+        expect(page.get_by_text("4 busy", exact=False)).to_be_visible()
+        page.reload()
+        expect(page.locator("footer .role")).to_have_text("Read only")
+        expect(page.locator("footer .status-source")).to_have_text("Live measurements")
+    finally:
+        page.close()
+        if proc.poll() is None:
+            stop(proc, directory)
+
+
 def main():
     with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
         directory = Path(temp)
@@ -237,16 +268,16 @@ def main():
         env = {k: v for k, v in os.environ.items() if not k.startswith("STEADYNET_")}
         proc = subprocess.Popen([str(BIN),"-port","0","-data",temp],stdout=subprocess.PIPE,text=True,env=env)
         try:
-            url = proc.stdout.readline().strip().split()[-1]
+            url = launch_link(ready(proc, directory))
             chromium = os.getenv("CHROMIUM_PATH") or shutil.which("chromium")
             browser = pw.chromium.launch(executable_path=chromium)
             try:
                 run(browser,url,directory,server.server_port)
+                reconnect(browser, directory / "reconnect")
             finally:
                 browser.close()
         finally:
-            proc.terminate()
-            proc.wait(timeout=10)
+            stop(proc, directory)
             server.shutdown()
             server.server_close()
         print("UI workflows passed")

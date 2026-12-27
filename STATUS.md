@@ -17,7 +17,7 @@ This page describes the 0.2 development line. **Ready** means a specific path ha
 | Device and service checks | 🟡 Partial | ICMP, HTTP(S), TCP, SNMP v1/v2c/v3 and connectivity checks. Per-target DNS, SSH, WMI, Redfish and IPMI remain open. |
 | Profiles, topology and sensors | 🟡 Partial | Configured links, LLDP/CDP reconciliation, port counters, selected hardware, optical and PoE sensors. Vendor and physical coverage varies. |
 | Operations and reporting | 🟡 Partial | Syslog, v1/v2c traps, maintenance, availability, alarms and audit records. SNMPv3 traps, correlation, notification routing, SLA and capacity reports remain open. |
-| Desktop, service and management | 🟡 Partial | Wails and a loopback console exist. Sharing one running daemon between native clients, the browser and a CLI is the next integration step. |
+| Desktop, service and management | 🟡 Partial | One owner serves the Wails client, CLI and optional browser. A real daemon lifecycle test verifies shared state, backup, recovery and browser reconnect. Platform installation and long-running sessions still need field validation. |
 | Device API and external AI | 🟡 Partial | Separate sender and status keys. Optional provider requests use a reviewed summary. No hardware or provider credentials are needed for tests. |
 | Configuration management | ⚪ Missing | Terminal, backups of device configurations, diffs, approval and rollback. Device monitoring stays read-only. |
 | Streaming and distributed collection | ⚪ Missing | gNMI, streaming adapters, independent site collectors, plugin SDK and delegated device management. |
@@ -27,7 +27,7 @@ This page describes the 0.2 development line. **Ready** means a specific path ha
 
 ## Ordered backlog
 
-1. **Shared service and recovery.** Keep one collector running while native and web clients disconnect. Provide a local CLI for status, health and safe backup operations. Keep management private.
+1. **Package and validate the shared service.** Test the installed desktop and the service supervisor on supported operating systems. Add restart and upgrade drills on small machines.
 2. **Verification and releases.** Gate changes with Windows, Linux, ARM64 build checks, race tests, malformed packet cases, reconnect tests and repeatable load runs. Record hardware results separately.
 3. **Secure integrations.** Add replay protection, sender timestamps, optional client certificates and role boundaries. Require explicit scopes for multi-site access.
 4. **Protocol coverage.** Validate device profiles on hardware before expanding discovery and adding new collectors. Preserve unknown readings across outages.

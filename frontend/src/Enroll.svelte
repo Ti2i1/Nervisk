@@ -52,9 +52,9 @@
 </script>
 
 {#if !proposals&&!detail}
- <button class="btn primary" onclick={show}><Plus size={16}/>Add target</button>
+ <button class="btn primary" disabled={api.readOnly()} onclick={show}><Plus size={16}/>Add target</button>
 {:else if detail&&detail.id.startsWith('host-')}
- <button class="btn red" onclick={show}><Trash2 size={15}/>Remove</button>
+ <button class="btn red" disabled={api.readOnly()} onclick={show}><Trash2 size={15}/>Remove</button>
 {/if}
 <dialog bind:this={dialog} onclose={clear} oncancel={e=>{if(saving)e.preventDefault()}}>
  <form onsubmit={save}>

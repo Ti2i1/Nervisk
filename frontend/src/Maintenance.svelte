@@ -24,7 +24,7 @@
   finally{saving=false}
  }
 </script>
-<button class="btn" onclick={open}><CalendarClock size={15}/>{existing?'Edit maintenance':'Schedule maintenance'}</button>
+<button class="btn" disabled={api.readOnly()} onclick={open}><CalendarClock size={15}/>{existing?'Edit maintenance':'Schedule maintenance'}</button>
 {#if existing}<small class="purple">{existing.start<=snapshot.time?'Active':stamp(existing.start)} to {stamp(existing.end)}</small>{/if}
 <dialog bind:this={dialog}>
  <form onsubmit={e=>{e.preventDefault();void save()}}>

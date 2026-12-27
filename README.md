@@ -14,7 +14,7 @@
 
 **Nervisk** is the next development line of SteadyNet. Find out which device stopped responding, whether traffic changed on a switch port and whether an outage affects the gateway, DNS or Internet access. The service runs locally. No account, external AI service or Internet access is required to monitor a LAN.
 
-[Quick start](docs/QUICKSTART.md) · [Build](#build-from-source) · [Resource profiles](docs/foundation/PROFILES.md) · [Feature matrix](STATUS.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [0.1 archive](https://github.com/Ti2i1/SteadyNet/releases/tag/v0.1.0-alpha)
+[Quick start](docs/QUICKSTART.md) · [Build](#build-from-source) · [Service and CLI](docs/MANAGEMENT.md) · [Resource profiles](docs/foundation/PROFILES.md) · [Feature matrix](STATUS.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [0.1 archive](https://github.com/Ti2i1/SteadyNet/releases/tag/v0.1.0-alpha)
 
 ![SteadyNet console showing a simulated network, port traffic, topology and open alarms](docs/overview.png)
 
@@ -25,6 +25,7 @@
 
 | Area | What changed on `main` |
 | --- | --- |
+| 🟢 Shared service | The desktop, browser and CLI share one collector. Close every window and polling continues. Reopen the console to reconnect. |
 | 🔵 Polling | Up to 1,000 configured targets, 1–32 workers, one outstanding check per device, deadlines and retry backoff. |
 | 🟢 Reliability | One database owner per file, consistent online backup and restore support in the storage layer, a low-disk reserve and authenticated service health. |
 | 🟣 History | Seven days of raw port data and 30 days of total history by default. Older readings use hourly weighted averages. |
@@ -34,7 +35,7 @@ The admission ceiling is not a hardware rating. Compare the [baseline measuremen
 
 ## Start monitoring
 
-1. Launch **SteadyNet**. The first session opens a simulated network. Select a port and drag across its graph to zoom.
+1. Keep `SteadyNet`, `steadynetd` and `steadyctl` together. Launch **SteadyNet**. The first session opens a simulated network. Select a port and drag across its graph to zoom.
 2. Select **Live network** in the top bar. Open **Network watch**, choose an authorized local adapter and scan interval, and select **Start checks**.
 3. Choose **Add target** beside a discovered host to give it a name and a dedicated check. Open **Devices** for sensors, maintenance and individual thresholds.
 
@@ -87,7 +88,7 @@ npm.cmd --prefix frontend ci
 npm.cmd --prefix frontend run build
 go run github.com/tc-hib/go-winres@v0.3.3 make --in packaging/winres.json --arch amd64
 go build -trimpath -tags desktop,production -ldflags "-s -w -H windowsgui" -o bin/SteadyNet.exe .
-go build -trimpath -o bin/steadynetd.exe ./cmd/steadynetd
+go build -trimpath -o bin/ ./cmd/...
 .\bin\SteadyNet.exe
 ```
 
@@ -103,7 +104,18 @@ make linux
 ./bin/SteadyNet
 ```
 
-For a headless installation, build the frontend and run `go build -o bin/steadynetd ./cmd/steadynetd`. Start `steadynetd` and open the private session link printed in the terminal. Use separate `-data` directories for simultaneous desktop and service instances.
+### Run the service without the desktop
+
+Build the frontend and run `go build -trimpath -o bin/ ./cmd/...`. Start `steadynetd` for a foreground service. Use these commands from the binary directory, with `.\` in PowerShell or `./` on Linux.
+
+| Command | Result |
+| --- | --- |
+| `steadyctl status` | Read health, disk space, queue length and write counters. |
+| `steadyctl open` | Launch a read-only local browser session. Add `--operator` to change monitoring settings. |
+| `steadyctl backup` | Save a verified database snapshot while monitoring continues. |
+| `steadyctl stop` | Request a graceful shutdown, including a final flow checkpoint. |
+
+The desktop starts the adjacent service on demand. Every client using the same account and `-data` directory connects to that owner. See [management and recovery](docs/MANAGEMENT.md) for private sessions, reconnects, offline restore and the optional `-no-web` mode.
 
 ## Verification
 

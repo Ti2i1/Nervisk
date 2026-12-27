@@ -2,7 +2,7 @@
 
 [SteadyNet](../README.md) · [OpenAPI 3.1](openapi.yaml) · [Quick start](QUICKSTART.md)
 
-Both integrations are optional. The desktop and the service accept the same device flags and AI environment variables. Run one of them per data directory. The browser console keeps its own loopback listener and session token.
+Both integrations are optional. Supply device flags and AI environment variables to the single service that owns the data directory. The desktop can forward flags when starting a new service. Restart the owner to apply changes. See [management](MANAGEMENT.md) for local client roles.
 
 | Client | Credential | Access |
 | --- | --- | --- |
@@ -18,14 +18,16 @@ From the repository root, run these commands in PowerShell after [building](../R
 $env:STEADYNET_DEVICE_ROOM1_KEY = .\bin\steadynetd.exe -generate-key
 $testData = Join-Path $env:TEMP ("steadynet-test-" + [guid]::NewGuid())
 $flags = @("-port", "0", "-data", $testData, "-api", "127.0.0.1:9740", "-api-devices", "room1")
-$service = Start-Process .\bin\steadynetd.exe -ArgumentList $flags -PassThru -NoNewWindow
+$service = Start-Process .\bin\steadynetd.exe -ArgumentList $flags -PassThru -WindowStyle Hidden
 $headers = @{ Authorization = "Bearer $env:STEADYNET_DEVICE_ROOM1_KEY" }
 $api = "http://127.0.0.1:9740/api/v1"
 ```
 
-Wait for the private console link to appear. Open it on this computer, then use the same shell for both requests.
+Wait for `steadyctl status` to succeed in the test directory, then open a scoped browser session on this computer. Use the same shell for both requests.
 
 ```powershell
+.\bin\steadyctl.exe -data $testData status
+.\bin\steadyctl.exe -data $testData open
 Invoke-RestMethod "$api/status" -Headers $headers
 $sample = @{ temperatureC = 22.6; humidityPct = 47; rssiDbm = -56 } | ConvertTo-Json
 Invoke-RestMethod "$api/telemetry" -Method Post -Headers $headers -ContentType application/json -Body $sample
@@ -34,7 +36,8 @@ Invoke-RestMethod "$api/telemetry" -Method Post -Headers $headers -ContentType a
 Open **Live network → Devices → room1 → Sensors**. The first point appears immediately. After the test, stop the test process and clear the temporary key.
 
 ```powershell
-Stop-Process -Id $service.Id
+.\bin\steadyctl.exe -data $testData stop
+$service.WaitForExit(20000)
 Remove-Item Env:STEADYNET_DEVICE_ROOM1_KEY
 Remove-Variable headers
 ```
@@ -102,7 +105,7 @@ Choose a provider supporting HTTPS Chat Completions with Bearer authentication, 
 | `STEADYNET_AI_MODEL` | The model ID from your provider |
 | `STEADYNET_AI_KEY` | A separate provider secret, supplied through the process environment |
 
-Restart SteadyNet and open **Integrations → AI analysis**. Check the provider, model and snapshot, then select **Send for analysis**. Start in demo mode to test the workflow with simulated data. The provider may charge for each request. Clear all three variables and restart to disable it.
+Restart the monitoring service and open **Integrations → AI analysis** from the desktop or an operator session. Check the provider, model and snapshot, then select **Send for analysis**. Start in demo mode to test the workflow with simulated data. The provider may charge for each request. Clear all three variables and restart to disable it.
 
 SteadyNet sends a fixed instruction plus the exact JSON preview. The data consists of counts, check states, timestamps and the source mode. Device names, IP and MAC addresses, sensor readings, alarm text and logs stay local. The provider receives the connection metadata associated with an HTTPS request. Review its retention policy before using live data.
 

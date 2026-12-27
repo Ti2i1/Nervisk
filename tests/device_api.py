@@ -1,5 +1,6 @@
 """Exercise the built service with disposable device and console credentials."""
 import json
+from service import console as connect_console, stop
 import os
 from pathlib import Path
 import subprocess
@@ -41,7 +42,7 @@ def run(directory):
         line = proc.stderr.readline()
         assert "Device API listening on 127.0.0.1:" in line, line
         device = "http://" + line.split("listening on ")[1].split()[0]
-        console, session = proc.stdout.readline().strip().split()[-1].split("/#token=")
+        console, session = connect_console(proc, directory)
         sample = {"temperatureC": 22.6, "humidityPct": 47, "rssiDbm": -56}
         request(console, "state?mode=live", sender, expected=401)
         request(device, "status", session, expected=401)
@@ -59,8 +60,7 @@ def run(directory):
         trend = request(console, "trend?mode=live&device=push-room1&metric=temperatureC&hours=3", session)
         assert trend["points"][-1]["mean"] == sample["temperatureC"]
     finally:
-        proc.terminate()
-        proc.wait(timeout=10)
+        stop(proc, directory)
 
 
 if __name__ == "__main__":

@@ -95,7 +95,7 @@
     <pre>{JSON.stringify(info.summary,null,2)}</pre>
     <div class="row hint"><ShieldCheck size={17}/>Only the fields above and a fixed instruction are sent. No names, addresses, raw sensor values or logs.</div>
     {#if info.provider}
-     <button class="btn primary" onclick={analyze} disabled={consumed}><Send size={14}/>{sending?'Analyzing…':'Send for analysis'}</button>
+     <button class="btn primary" onclick={analyze} disabled={api.readOnly()||consumed}><Send size={14}/>{sending?'Analyzing…':'Send for analysis'}</button>
     {/if}
     {#if answer}
      <div class="result" role="status">

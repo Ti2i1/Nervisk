@@ -20,7 +20,7 @@ test:
 	$(GO) test ./...
 
 service:
-	$(GO) build $(GOFLAGS_BUILD) -ldflags "$(FLAGS)" -o bin/steadynetd ./cmd/steadynetd
+	$(GO) build $(GOFLAGS_BUILD) -ldflags "$(FLAGS)" -o bin/ ./cmd/...
 
 linux:
 	GOOS=linux GOARCH=$(ARCH) CGO_ENABLED=1 $(GO) build $(GOFLAGS_BUILD) -tags desktop,production,webkit2_41 -ldflags "$(FLAGS)" -o bin/SteadyNet .
@@ -30,9 +30,10 @@ winres:
 
 windows: winres
 	GOOS=windows GOARCH=$(ARCH) CGO_ENABLED=0 $(GO) build $(GOFLAGS_BUILD) -tags desktop,production -ldflags "$(FLAGS) -H windowsgui" -o bin/windows-$(ARCH)/SteadyNet.exe .
-	GOOS=windows GOARCH=$(ARCH) CGO_ENABLED=0 $(GO) build $(GOFLAGS_BUILD) -ldflags "$(FLAGS)" -o bin/windows-$(ARCH)/steadynetd.exe ./cmd/steadynetd
+	GOOS=windows GOARCH=$(ARCH) CGO_ENABLED=0 $(GO) build $(GOFLAGS_BUILD) -ldflags "$(FLAGS)" -o bin/windows-$(ARCH)/ ./cmd/...
 
 e2e: ui service
+	python3 tests/lifecycle.py
 	python3 tests/ui.py
 	python3 tests/receivers.py
 	python3 tests/device_api.py

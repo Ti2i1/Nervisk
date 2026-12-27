@@ -16,6 +16,7 @@
 /steadynet.json
 /SteadyNet
 /steadynetd
+/steadyctl
 *.exe
 *.test
 *.prof

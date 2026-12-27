@@ -1,5 +1,6 @@
 """Exercise the packaged daemon against synthetic loopback exports. No external traffic."""
 import json
+from service import console as connect_console, stop
 from pathlib import Path
 import socket
 import struct
@@ -29,7 +30,7 @@ def run(directory):
             "-exporters", "127.0.0.1", "-syslog", "127.0.0.1:0", "-event-sources", "127.0.0.1"]
     proc = subprocess.Popen(args, stdout=subprocess.PIPE, text=True)
     try:
-        base, token = proc.stdout.readline().strip().split()[-1].split("/#token=")
+        base, token = connect_console(proc, directory)
 
         def get(route):
             request = Request(base + "/api/v1/" + route, headers={"Authorization": "Bearer " + token})
@@ -69,8 +70,7 @@ def run(directory):
         assert event["source"] == "127.0.0.1"
         assert event["message"] == "Fan alert" and event["severity"] == 4
     finally:
-        proc.terminate()
-        proc.wait(timeout=10)
+        stop(proc, directory)
 
 
 if __name__ == "__main__":

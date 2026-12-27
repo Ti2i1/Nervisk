@@ -78,7 +78,7 @@
 {#if error}
  <div role="alert" class="notice">{error}</div>
 {:else if report}
- {#if !report.enabled}
+ {#if !report.enabled && !report.exporters.length}
   <section class="panel setup">
    <Radio size={25} class="cyan"/>
    <h2>Flow receiver is off</h2>
@@ -88,7 +88,7 @@
   </section>
  {:else}
   <div class="flow-controls">
-   <div class="row"><Radio size={16} class="cyan"/><span>{snapshot.mode==='demo'?'Simulated exports':'UDP · '+report.bind}</span></div>
+   <div class="row"><Radio size={16} class="cyan"/><span>{snapshot.mode==='demo'?'Simulated exports':report.enabled?'UDP · '+report.bind:'Saved minutes · receiver off'}</span></div>
    <select aria-label="Flow exporter" value={exporter} onchange={e=>{exporter=e.currentTarget.value;report=undefined}}>
     <option value="">All exporters</option>
     {#each report.exporters as sender}<option value={sender}>{sender}</option>{/each}

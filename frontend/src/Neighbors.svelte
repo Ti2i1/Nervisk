@@ -68,7 +68,7 @@
         {#if neighbor}
          <button class="iconbtn" aria-label={'Open '+neighbor.name} onclick={()=>openDevice(neighbor)}><ChevronRight size={16}/></button>
         {:else if snapshot.mode==='live'&&observer&&!row.conflict}
-         <button class="btn" disabled={stale} onclick={()=>dialog?.propose(row,observer)}><Plus size={14}/>Add target</button>
+         <button class="btn" disabled={stale || api.readOnly()} onclick={()=>dialog?.propose(row,observer)}><Plus size={14}/>Add target</button>
         {/if}
        </td>
       </tr>

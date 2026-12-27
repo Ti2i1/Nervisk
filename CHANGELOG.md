@@ -4,6 +4,7 @@
 
 The development line keeps the SteadyNet application identifiers and existing data paths. The operating model and resource limits are documented in the [quick start](docs/QUICKSTART.md).
 
+- Moved data ownership into the service. Added `steadyctl`, private TLS sessions, read-only browser access, one-time launch links, automatic reconnects and a verified online backup and offline restore workflow.
 - Replaced one timer and goroutine per target with a bounded worker pool and a shared deadline queue. Added backoff, cancellation, failure classification, admission control and committed-result counters.
 - Batched measurement writes and moved full inventory copies to readers. Kept published snapshots stable across failed writes.
 - Added cross-process storage ownership, versioned schema changes, integrity-checked backup and restore functions, two read-only reporting connections and a configurable free-space reserve.

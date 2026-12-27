@@ -89,8 +89,8 @@
   {#if demo}
    <button class="btn" onclick={live}>Switch to live data</button>
   {:else}
-   <button class="btn" disabled={busy || watch.scanning || watch.checking || !enabled} onclick={()=>update()}><RefreshCw size={14}/>Check now</button>
-   {#if enabled}<button class="btn" disabled={busy} onclick={()=>update({network:'',internet:false,interval})}><Square size={13}/>Stop checks</button>{/if}
+   <button class="btn" disabled={api.readOnly() || busy || watch.scanning || watch.checking || !enabled} onclick={()=>update()}><RefreshCw size={14}/>Check now</button>
+   {#if enabled}<button class="btn" disabled={api.readOnly() || busy} onclick={()=>update({network:'',internet:false,interval})}><Square size={13}/>Stop checks</button>{/if}
   {/if}
  </div>
  {#if demo}
@@ -98,19 +98,19 @@
  {:else}
   <div class="config">
    <label>Local network
-    <select bind:value={network}>
+    <select bind:value={network} disabled={api.readOnly()}>
      <option value="">Passive discovery only</option>
      {#if network && !selected}<option value={network}>Disconnected network</option>{/if}
      {#each watch.networks as lan}<option value={lan.id}>{lan.name} · {lan.prefix}</option>{/each}
     </select>
    </label>
    <label>LAN scan interval
-    <select bind:value={interval} disabled={!network}>
+    <select bind:value={interval} disabled={api.readOnly() || !network}>
      {#each [60,300,900] as seconds}<option value={seconds}>{seconds/60} {seconds===60?'minute':'minutes'}</option>{/each}
     </select>
    </label>
-   <label class="row"><input type="checkbox" bind:checked={internet}/>Check Internet access</label>
-   <button class="btn primary" disabled={!configured || busy || (!selected && !!network) || (!network && !internet) || !dirty}
+   <label class="row"><input type="checkbox" disabled={api.readOnly()} bind:checked={internet}/>Check Internet access</label>
+   <button class="btn primary" disabled={api.readOnly() || !configured || busy || (!selected && !!network) || (!network && !internet) || !dirty}
     onclick={()=>update({network,interval,internet})}><Play size={13}/>{enabled?'Apply changes':'Start checks'}</button>
   </div>
   <p>{#if selected}Ping {selected.prefix} from {selected.address}. {/if}Gateway and Internet tests run every 30 seconds. Internet checks use DNS and HTTPS to www.google.com/generate_204 via the system route. Settings persist after restart.</p>
@@ -166,7 +166,7 @@
       <td><span class={['badge',peer.status]}><i class="dot"></i>{labels[peer.status]}</span></td>
       <td>{peer.status==='up'?num(peer.latency)+' ms':'–'}</td>
       <td>{stamp(peer.lastSeen)}</td><td>{peer.misses}</td><td class="mono">{peer.mac || '–'}</td><td>{peer.network}</td>
-      <td>{#if !demo && !device && !conflict}<button class="btn" onclick={()=>propose(peer)}>Add target</button>{/if}</td>
+      <td>{#if !demo && !device && !conflict}<button class="btn" disabled={api.readOnly()} onclick={()=>propose(peer)}>Add target</button>{/if}</td>
      </tr>
     {/each}
    </tbody>

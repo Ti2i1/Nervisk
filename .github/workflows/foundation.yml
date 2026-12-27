@@ -72,6 +72,7 @@ jobs:
           python tests/load.py --case 100 8 5 100 --seconds 7
       - name: Verify the packaged service on loopback
         run: |
+          python tests/lifecycle.py
           python tests/receivers.py
           python tests/device_api.py
       - name: Test browser workflows

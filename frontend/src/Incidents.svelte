@@ -1,4 +1,5 @@
 <script lang="ts">
+ import {api} from './api'
  import {CircleAlert,TriangleAlert,CheckCheck,Check,ArrowUpRight,ShieldCheck} from '@lucide/svelte'
  import type {Snapshot,Alarm} from './types'
  import {stamp,clock} from './format'
@@ -33,7 +34,7 @@
     {#if full&&a.closed}<small>Closed · {stamp(a.closed)}</small>{/if}
    </div>
    {#if full}
-    {#if !a.closed&&!a.acked}<button class="btn" onclick={()=>ack(a)}><Check size={15}/>Acknowledge</button>
+    {#if !a.closed&&!a.acked}<button class="btn" disabled={api.readOnly()} onclick={()=>ack(a)}><Check size={15}/>Acknowledge</button>
     {:else}<span class="done">{a.acked?'Acknowledged':'Ended'}</span>{/if}
    {/if}
   </div>
