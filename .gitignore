@@ -25,3 +25,8 @@ __pycache__/
 .vscode/
 .idea/
 rsrc_windows_*.syso
+
+# Private local service discovery and session material
+control.json
+.control-*
+.steadynet-snapshot-*

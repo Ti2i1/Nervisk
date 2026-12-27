@@ -48,6 +48,22 @@ healthy response, a simulated reading and measured zero traffic. Publish
 immutable snapshots for concurrent readers. Keep queues, time windows
 and high-cardinality summaries bounded and expose their limits.
 
+## ADR 004 · Discover one local service without a credential in the startup log
+
+**Accepted.** Each data directory identifies one owner. A private atomic
+descriptor publishes its loopback address, certificate and an opaque native
+session key. Windows requires the current user as owner with a protected
+user-only DACL. Unix requires the same UID and no group or world access.
+A new process creates a new TLS identity. Clients reread the descriptor,
+trust only that certificate and never replay a failed write.
+
+The optional browser listener has a different origin and separate reader
+and operator keys. A native request mints a single-use, one-minute launch
+ticket. At most 32 tickets can be outstanding. Browser access is local and
+the account owning the data directory remains the administrative trust
+boundary. Separate OS accounts, remote administration and delegated
+identity are outside this decision. Management must stay on loopback.
+
 ## Boundary map
 
 | Boundary | Code owner | Data exchanged |
@@ -58,6 +74,6 @@ and high-cardinality summaries bounded and expose their limits.
 | Local connectivity and authorized discovery | `internal/watch` | Explicit watch config, observations |
 | Bounded datagram ingress | `internal/ingest`, `events`, `flows` | Allowlisted messages and summaries |
 | Transactions and schema | `internal/storage` | Typed records and time ranges |
-| Lifecycle and management | `internal/application`, `httpui` | Start, drain, state and commands |
+| Lifecycle and management | `internal/application`, `control`, `httpui` | Start, drain, state and commands |
 | Device senders and optional AI | `internal/integration` | Scoped telemetry and approved summaries |
 | Presentation | Wails, `frontend` | Versioned JSON and native export dialogs |
