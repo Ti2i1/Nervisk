@@ -16,7 +16,7 @@ func rollup(tx *sql.Tx, d core.Device, now int64) error {
 	return err
 }
 func (s *Store) Report(ctx context.Context, r *core.Report) error {
-	rows, err := s.db.QueryContext(ctx, `SELECT device,(hour-?)/?,sum(up),sum(down),sum(unknown),sum(maintenance),sum(timed),sum(ms),sum(sent),sum(received)
+	rows, err := s.reader().QueryContext(ctx, `SELECT device,(hour-?)/?,sum(up),sum(down),sum(unknown),sum(maintenance),sum(timed),sum(ms),sum(sent),sum(received)
  FROM health WHERE hour>=? AND hour<? GROUP BY device,(hour-?)/?`, r.Start, r.Step, r.Start, r.End, r.Start, r.Step)
 	if err != nil {
 		return err

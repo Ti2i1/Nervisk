@@ -77,7 +77,10 @@ func New(store *storage.Store) (*Engine, error) {
 }
 
 func (e *Engine) Bootstrap(ctx context.Context, now time.Time) error {
-	if err := e.store.Prune(now.Unix()-Retention, now.Unix()-90*Day); err != nil {
+	if e.store.Space().Low {
+		return nil
+	}
+	if err := e.store.Maintain(ctx, now.Unix()); err != nil {
 		return err
 	}
 	return e.Tick(ctx, now)
@@ -305,6 +308,8 @@ func (e *Engine) publish(n *network, devices []core.Device, ts int64, record boo
 func (e *Engine) Run(ctx context.Context, report func(error)) {
 	ticker := time.NewTicker(Interval)
 	defer ticker.Stop()
+	space := time.NewTicker(30 * time.Second)
+	defer space.Stop()
 	gc := time.NewTicker(time.Hour)
 	defer gc.Stop()
 	for {
@@ -315,8 +320,12 @@ func (e *Engine) Run(ctx context.Context, report func(error)) {
 			if err := e.Tick(ctx, time.Now()); err != nil {
 				report(err)
 			}
+		case <-space.C:
+			if err := e.store.CheckSpace(); err != nil {
+				report(err)
+			}
 		case t := <-gc.C:
-			if err := e.store.Prune(t.Unix()-Retention, t.Unix()-90*Day); err != nil {
+			if err := e.store.Maintain(ctx, t.Unix()); err != nil {
 				report(err)
 			}
 		}
@@ -463,6 +472,7 @@ func (e *Engine) SetLimit(mode, port string, value int) error {
 }
 
 type Series struct {
+	Source string       `json:"source"`
 	Start  int64        `json:"start"`
 	End    int64        `json:"end"`
 	Step   int64        `json:"step"`
@@ -470,7 +480,11 @@ type Series struct {
 }
 
 func (e *Engine) History(ctx context.Context, mode, port string, start, end int64, buckets int) (Series, error) {
-	if start <= 0 || end <= start || end-start > Retention || buckets < 2 || buckets > 10000 {
+	retention := int64(Retention)
+	if mode == core.Live {
+		retention = int64(e.store.Budget().ArchiveDays) * Day
+	}
+	if start <= 0 || end <= start || end-start > retention || buckets < 2 || buckets > 10000 {
 		return Series{}, ErrInvalid
 	}
 	state, err := e.networkState(mode)
@@ -498,8 +512,9 @@ findPort:
 		return Series{}, storage.ErrNotFound
 	}
 	step := max(int64(state.Interval), (end-start+int64(buckets)-1)/int64(buckets))
-	out := Series{Start: start, End: end, Step: max(step, int64(interval)), Points: []core.Point{}}
+	out := Series{Source: "live", Start: start, End: end, Step: max(step, int64(interval)), Points: []core.Point{}}
 	if mode == core.Demo {
+		out.Source = "simulated"
 		out.Points = make([]core.Point, 0, (end-start)/step+1)
 		for t := end; t >= start; t -= step {
 			out.Points = append(out.Points, collector.DemoPoint(target, t))

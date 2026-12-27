@@ -43,7 +43,7 @@ func (s *Store) SensorHistory(ctx context.Context, id, metric, unit string, out 
 	case "% RH":
 		previousUnit = "% rF"
 	}
-	rows, err := s.db.QueryContext(ctx, `SELECT bucket / ? * ?,min(low),max(high),sum(total)/sum(n),sum(n)
+	rows, err := s.reader().QueryContext(ctx, `SELECT bucket / ? * ?,min(low),max(high),sum(total)/sum(n),sum(n)
  FROM sensor_bins WHERE device=? AND sensor=? AND unit IN (?,?) AND bucket BETWEEN ? AND ?
  GROUP BY 1 ORDER BY 1`, out.Step, out.Step, id, metric, unit, previousUnit, out.Start, out.End)
 	if err != nil {

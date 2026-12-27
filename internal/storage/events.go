@@ -9,6 +9,9 @@ import (
 const eventCapacity = 20000
 
 func (s *Store) AppendEvents(batch []core.Event) error {
+	if s.Space().Low {
+		return ErrLowSpace
+	}
 	if len(batch) == 0 {
 		return nil
 	}
@@ -41,7 +44,7 @@ func (s *Store) AppendEvents(batch []core.Event) error {
 func (s *Store) Events(ctx context.Context, kind string, severity int, search string) ([]core.Event, error) {
 	// Match the text shown in the journal even for traps stored before the
 	// switch to English. Incoming syslog messages are sender-provided text.
-	rows, err := s.db.QueryContext(ctx, `WITH journal AS (
+	rows, err := s.reader().QueryContext(ctx, `WITH journal AS (
  SELECT id,ts,source,kind,severity,topic,repeats,
  CASE WHEN kind='trap' AND instr(message,' · ') > 0 THEN
    CASE substr(message,1,instr(message,' · ')-1)

@@ -10,12 +10,16 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
 
 	"github.com/Ti2i1/SteadyNet/internal/core"
 	_ "modernc.org/sqlite"
 )
 
 type Store struct {
+	budget    Budget
+	readers   *sql.DB
+	space     atomic.Pointer[Space]
 	db        *sql.DB
 	path      string
 	owner     *os.File
@@ -30,7 +34,14 @@ var (
 )
 
 func Open(path string) (*Store, error) {
-	s := &Store{path: path}
+	return OpenWithBudget(path, DefaultBudget())
+}
+
+func OpenWithBudget(path string, b Budget) (*Store, error) {
+	if err := b.Validate(); err != nil {
+		return nil, err
+	}
+	s := &Store{path: path, budget: b}
 	if path != ":memory:" {
 		if strings.ContainsAny(path, "?\x00") || strings.HasPrefix(path, "file:") {
 			return nil, errors.New("expected a local database path")
@@ -55,9 +66,24 @@ func Open(path string) (*Store, error) {
 	}
 	s.db = db
 	db.SetMaxOpenConns(1)
-	if err = migrate(db); err != nil {
+	if err = migrate(db, b.CacheMiB); err != nil {
 		s.Close()
 		return nil, err
+	}
+	if s.owner != nil {
+		uri, err := sqliteURI(path, fmt.Sprintf("mode=ro&_pragma=query_only(1)&_pragma=trusted_schema(0)&_pragma=busy_timeout(5000)&_pragma=cache_size(-%d)", max(512, b.CacheMiB*256)))
+		if err == nil {
+			s.readers, err = sql.Open("sqlite", uri)
+		}
+		if err == nil {
+			s.readers.SetMaxOpenConns(2)
+			err = s.readers.Ping()
+		}
+		if err != nil {
+			s.Close()
+			return nil, err
+		}
+		_ = s.CheckSpace()
 	}
 	return s, nil
 }
@@ -66,8 +92,11 @@ func (s *Store) Close() error {
 	s.closeOnce.Do(func() {
 		s.backupMu.Lock()
 		defer s.backupMu.Unlock()
+		if s.readers != nil {
+			s.closeErr = s.readers.Close()
+		}
 		if s.db != nil {
-			s.closeErr = s.db.Close()
+			s.closeErr = errors.Join(s.closeErr, s.db.Close())
 		}
 		if s.owner != nil {
 			s.closeErr = errors.Join(s.closeErr, s.owner.Close())
@@ -76,7 +105,7 @@ func (s *Store) Close() error {
 	return s.closeErr
 }
 
-const schemaVersion = 6
+const schemaVersion = 7
 
 // Versions 0 through 5 share the original idempotent upgrade to version 6.
 // Later versions each carry their own ordered DDL. Keep schema and version
@@ -130,9 +159,15 @@ var migrations = [...]struct {
    internet INTEGER NOT NULL CHECK(internet IN (0,1))
  );
 `},
+	{7, `CREATE TABLE sample_hours (
+ port TEXT NOT NULL, hour INTEGER NOT NULL, first_ts INTEGER NOT NULL, last_ts INTEGER NOT NULL,
+ n INTEGER NOT NULL, rx REAL NOT NULL, tx REAL NOT NULL, PRIMARY KEY(port,hour)
+ ) WITHOUT ROWID;
+ CREATE INDEX sample_hours_time ON sample_hours(hour);
+ CREATE INDEX closed_alarms_time ON alarms(closed) WHERE closed>0;`},
 }
 
-func migrate(db *sql.DB) error {
+func migrate(db *sql.DB, cacheMiB int) error {
 	var version int
 	if err := db.QueryRow("PRAGMA user_version").Scan(&version); err != nil {
 		return err
@@ -140,9 +175,9 @@ func migrate(db *sql.DB) error {
 	if version < 0 || version > schemaVersion {
 		return fmt.Errorf("unsupported schema version %d", version)
 	}
-	if _, err := db.Exec(`PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL;
- PRAGMA synchronous=NORMAL; PRAGMA cache_size=-8192; PRAGMA foreign_keys=ON;
- PRAGMA trusted_schema=OFF;`); err != nil {
+	if _, err := db.Exec(fmt.Sprintf(`PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL;
+ PRAGMA synchronous=FULL; PRAGMA cache_size=-%d; PRAGMA foreign_keys=ON;
+ PRAGMA trusted_schema=OFF;`, cacheMiB*1024)); err != nil {
 		return err
 	}
 	if version == schemaVersion {
@@ -206,6 +241,9 @@ func (s *Store) SetLimit(mode, port string, value int, now int64) error {
 // Write atomically commits a batch of observations and its alarm transitions.
 // Only real readings enter samples. Historical simulation is generated on demand.
 func (s *Store) Write(mode string, devices []core.Device, changes []core.Decision, now int64) error {
+	if mode == core.Live && len(devices) > 0 && s.Space().Low {
+		return ErrLowSpace
+	}
 	tx, err := s.db.Begin()
 	if err != nil {
 		return err
@@ -250,41 +288,23 @@ func (s *Store) Write(mode string, devices []core.Device, changes []core.Decisio
 	}
 	return tx.Commit()
 }
+
+// Prune applies explicit cutoffs without keeping an hourly archive.
 func (s *Store) Prune(before, alarmBefore int64) error {
-	// Bounded batches keep the writer available during retention cleanup.
-	for {
-		r, err := s.db.Exec("DELETE FROM samples WHERE (port,ts) IN (SELECT port,ts FROM samples WHERE ts<? LIMIT 5000)", before)
-		if err != nil {
-			return err
-		}
-		n, err := r.RowsAffected()
-		if err != nil {
-			return err
-		}
-		if n < 5000 {
-			break
-		}
-	}
-	if _, err := s.db.Exec("DELETE FROM sensor_bins WHERE bucket<?", before-before%core.SensorInterval); err != nil {
-		return err
-	}
-	if _, err := s.db.Exec("DELETE FROM events WHERE ts<?", before); err != nil {
-		return err
-	}
-	if _, err := s.db.Exec("DELETE FROM health WHERE hour<?", alarmBefore); err != nil {
-		return err
-	}
-	if _, err := s.db.Exec("DELETE FROM maintenance WHERE finish<?", alarmBefore); err != nil {
-		return err
-	}
-	_, err := s.db.Exec("DELETE FROM alarms WHERE closed>0 AND closed<?", alarmBefore)
-	return err
+	return s.prune(context.Background(), cutoffs{before, before, before, before, alarmBefore, alarmBefore})
 }
+
 func (s *Store) History(ctx context.Context, port string, start, end, step int64) ([]core.Point, error) {
 	if step < 1 || start >= end {
 		return nil, errors.New("invalid time range")
 	}
-	rows, err := s.db.QueryContext(ctx, `SELECT max(ts),avg(rx),avg(tx) FROM samples WHERE port=? AND ts>=? AND ts<=? GROUP BY (ts-?)/? ORDER BY max(ts)`, port, start, end, start, step)
+	rows, err := s.reader().QueryContext(ctx, `WITH data(ts,n,rx,tx,archived) AS (
+ SELECT ts,rx IS NOT NULL,rx,tx,0 FROM samples WHERE port=? AND ts>=? AND ts<=?
+ UNION ALL
+ SELECT last_ts,n,rx,tx,1 FROM sample_hours WHERE port=? AND hour>=? AND hour<=? AND first_ts>=? AND last_ts<=?
+ )
+ SELECT max(ts),sum(rx)/nullif(sum(n),0),sum(tx)/nullif(sum(n),0),max(archived),sum(n)
+ FROM data GROUP BY (ts-?)/? ORDER BY max(ts)`, port, start, end, port, start-start%3600, end, start, end, start, step)
 	if err != nil {
 		return nil, err
 	}
@@ -293,7 +313,7 @@ func (s *Store) History(ctx context.Context, port string, start, end, step int64
 	for rows.Next() {
 		var p core.Point
 		var rx, tx sql.NullFloat64
-		if err = rows.Scan(&p.Time, &rx, &tx); err != nil {
+		if err = rows.Scan(&p.Time, &rx, &tx, &p.Aggregated, &p.Observations); err != nil {
 			return nil, err
 		}
 		p.RX, p.TX, p.Valid = rx.Float64, tx.Float64, rx.Valid && tx.Valid

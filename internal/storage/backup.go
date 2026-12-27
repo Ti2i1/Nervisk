@@ -64,7 +64,11 @@ func verifySnapshot(ctx context.Context, path string) error {
 	if verdict != "ok" {
 		return errors.New("snapshot failed integrity check")
 	}
-	for _, table := range []string{"samples", "targets", "alarms", "audit", "limits", "maintenance", "health", "watch_config", "events", "sensor_bins"} {
+	tables := []string{"samples", "targets", "alarms", "audit", "limits", "maintenance", "health", "watch_config", "events", "sensor_bins"}
+	if version >= 7 {
+		tables = append(tables, "sample_hours")
+	}
+	for _, table := range tables {
 		var found int
 		if err = db.QueryRowContext(ctx, "SELECT count(*) FROM sqlite_schema WHERE type='table' AND name=?", table).Scan(&found); err != nil {
 			return err

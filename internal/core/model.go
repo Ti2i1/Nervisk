@@ -71,10 +71,12 @@ type Port struct {
 
 // Point keeps missing measurements distinct from actual zero traffic.
 type Point struct {
-	Time  int64   `json:"time"`
-	RX    float64 `json:"rx"`
-	TX    float64 `json:"tx"`
-	Valid bool    `json:"valid"`
+	Aggregated   bool    `json:"aggregated,omitempty"`
+	Observations int     `json:"observations,omitempty"`
+	Time         int64   `json:"time"`
+	RX           float64 `json:"rx"`
+	TX           float64 `json:"tx"`
+	Valid        bool    `json:"valid"`
 }
 
 func (p Port) Usage() float64 {
