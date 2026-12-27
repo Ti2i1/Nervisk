@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/Ti2i1/SteadyNet/internal/collector"
@@ -35,12 +36,15 @@ type network struct {
 	last      map[string]core.Counter
 }
 type Engine struct {
-	Watch         *watch.Monitor
-	Syslog, Traps events.Receiver
-	FlowCollector flows.Collector
-	mu            sync.RWMutex
-	store         *storage.Store
-	networks      map[string]*network
+	started        time.Time
+	lastSample     atomic.Int64
+	internalErrors atomic.Uint64
+	Watch          *watch.Monitor
+	Syslog, Traps  events.Receiver
+	FlowCollector  flows.Collector
+	mu             sync.RWMutex
+	store          *storage.Store
+	networks       map[string]*network
 }
 
 func New(store *storage.Store) (*Engine, error) {
@@ -48,7 +52,7 @@ func New(store *storage.Store) (*Engine, error) {
 	if err != nil {
 		return nil, err
 	}
-	e := &Engine{store: store, networks: map[string]*network{}, Watch: watch.New(config)}
+	e := &Engine{started: time.Now(), store: store, networks: map[string]*network{}, Watch: watch.New(config)}
 	for _, mode := range []string{core.Live, core.Demo} {
 		limits, err := store.Limits(mode)
 		if err != nil {
@@ -90,6 +94,7 @@ func (e *Engine) Tick(ctx context.Context, now time.Time) error {
 	if err := e.Apply(r, now, Interval); err != nil {
 		return err
 	}
+	e.lastSample.Store(now.Unix())
 	devices, links := collector.Demo(now)
 	e.mu.Lock()
 	defer e.mu.Unlock()
@@ -318,14 +323,17 @@ func (e *Engine) Run(ctx context.Context, report func(error)) {
 			return
 		case <-ticker.C:
 			if err := e.Tick(ctx, time.Now()); err != nil {
+				e.internalErrors.Add(1)
 				report(err)
 			}
 		case <-space.C:
 			if err := e.store.CheckSpace(); err != nil {
+				e.internalErrors.Add(1)
 				report(err)
 			}
 		case t := <-gc.C:
 			if err := e.store.Maintain(ctx, t.Unix()); err != nil {
+				e.internalErrors.Add(1)
 				report(err)
 			}
 		}

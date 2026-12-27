@@ -44,6 +44,8 @@ func TestLocalAPI(t *testing.T) {
 		code                       int
 	}{
 		{"/", "", "", "", 200},
+		{"/api/v1/health", "", "", "", 401},
+		{"/api/v1/health", "", "testtoken", "", 200},
 		{"/api/v1/state?mode=demo", "", "", "", 401},
 		{"/api/v1/state?mode=live", "", "wrong", "", 401},
 		{"/api/v1/state?mode=live", "", "testtoken", "http://localhost:5000", 403},

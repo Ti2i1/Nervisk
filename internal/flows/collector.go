@@ -92,6 +92,8 @@ type Collector struct {
 	ring      [history]bucket
 }
 
+func (c *Collector) Dropped() uint64 { return c.dropped.Load() }
+
 func (c *Collector) Serve(ctx context.Context, listener *ingest.Listener) error {
 	c.mu.Lock()
 	c.bind, c.exporters, c.enabled = listener.Address(), listener.Sources(), true

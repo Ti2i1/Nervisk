@@ -47,6 +47,7 @@ func New(e *monitor.Engine, registry *monitor.Registry, hub *integration.Hub, as
 		}
 		_ = json.NewEncoder(w).Encode(data)
 	}
+	mux.HandleFunc("GET /api/v1/health", func(w http.ResponseWriter, _ *http.Request) { answer(w, registry.Health(), nil) })
 	mux.HandleFunc("GET /api/v1/state", func(w http.ResponseWriter, r *http.Request) {
 		s, err := e.State(r.URL.Query().Get("mode"))
 		answer(w, s, err)

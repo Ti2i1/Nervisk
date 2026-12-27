@@ -11,6 +11,7 @@ import (
 	"github.com/Ti2i1/SteadyNet/internal/application"
 	"github.com/Ti2i1/SteadyNet/internal/httpui"
 	"log"
+	"log/slog"
 	"net"
 	"net/http"
 	"os"
@@ -20,6 +21,7 @@ import (
 )
 
 func main() {
+	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stderr, nil)))
 	if err := run(); err != nil {
 		log.Fatal(err)
 	}
@@ -29,6 +31,7 @@ func run() error {
 	port := flag.Int("port", 9731, "HTTP port on 127.0.0.1 (0 = automatic)")
 	data := flag.String("data", "", "data directory")
 	importFile := flag.String("import", "", "enroll one target from JSON and exit")
+	resources := application.ResourceFlags(flag.CommandLine)
 	receivers := application.ReceiverFlags(flag.CommandLine)
 	integrations := application.IntegrationFlags(flag.CommandLine)
 	flag.Parse()
@@ -42,7 +45,11 @@ func run() error {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	app, err := application.Open(ctx, *data)
+	opts, err := resources()
+	if err != nil {
+		return err
+	}
+	app, err := application.OpenWithOptions(ctx, *data, opts)
 	if err != nil {
 		return err
 	}
@@ -59,6 +66,7 @@ func run() error {
 	if err := app.StartIntegrations(integrations); err != nil {
 		return err
 	}
+	slog.Info("monitor started", "profile", opts.Profile, "workers", opts.Poll.Workers, "target_limit", opts.Poll.MaxTargets)
 	listener, err := net.Listen("tcp4", fmt.Sprintf("127.0.0.1:%d", *port))
 	if err != nil {
 		return err

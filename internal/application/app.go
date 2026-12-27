@@ -3,8 +3,9 @@ package application
 
 import (
 	"context"
+	"errors"
 	"flag"
-	"log"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"sync"
@@ -26,6 +27,14 @@ type App struct {
 }
 
 func Open(parent context.Context, dir string) (*App, error) {
+	opts, _ := Profile("standard")
+	return OpenWithOptions(parent, dir, opts)
+}
+
+func OpenWithOptions(parent context.Context, dir string, opts Options) (*App, error) {
+	if err := opts.Poll.Validate(); err != nil {
+		return nil, err
+	}
 	if dir == "" {
 		base, err := os.UserConfigDir()
 		if err != nil {
@@ -33,7 +42,7 @@ func Open(parent context.Context, dir string) (*App, error) {
 		}
 		dir = filepath.Join(base, "SteadyNet")
 	}
-	store, err := storage.Open(filepath.Join(dir, "metrics.db"))
+	store, err := storage.OpenWithBudget(filepath.Join(dir, "metrics.db"), opts.Storage)
 	if err != nil {
 		return nil, err
 	}
@@ -47,13 +56,21 @@ func Open(parent context.Context, dir string) (*App, error) {
 	}
 	ctx, cancel := context.WithCancel(parent)
 	a := &App{ctx: ctx, Engine: engine, store: store, cancel: cancel}
-	a.Registry, err = monitor.StartRegistry(ctx, engine)
+	a.Registry, err = monitor.StartRegistryWithConfig(ctx, engine, opts.Poll)
 	if err != nil {
 		cancel()
 		store.Close()
 		return nil, err
 	}
-	a.wg.Go(func() { engine.Run(ctx, func(err error) { log.Printf("Measurement failed: %v", err) }) })
+	a.wg.Go(func() {
+		var failures uint64
+		engine.Run(ctx, func(err error) {
+			failures++
+			if failures == 1 || failures%60 == 0 {
+				slog.Error("monitor maintenance or sampling failure", "low_space", errors.Is(err, storage.ErrLowSpace), "failures", failures)
+			}
+		})
+	})
 	a.wg.Go(func() { engine.Watch.Run(ctx) })
 	return a, nil
 }
