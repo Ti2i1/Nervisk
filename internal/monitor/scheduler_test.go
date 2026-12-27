@@ -65,10 +65,19 @@ func TestPollBudgetFairnessAndTimeout(t *testing.T) {
 	if _, err = r.Add(core.Enrollment{Target: core.Target{Name: "extra", Protocol: "tcp", Port: 80, Host: "localhost", Interval: 5}}); !errors.Is(err, ErrInvalid) {
 		t.Fatal("overloaded admission", err)
 	}
-	awaitPoll(t, func() bool { return r.Stats().Timeouts == 1 && r.Stats().Polls >= 40 })
-	awaitPoll(t, func() bool { s, _ := e.State(core.Live); return s.Devices[39].Status == "up" })
+	// Workers may finish out of order. Completion of the last ID does
+	// not imply that every earlier result has reached the batch writer.
+	awaitPoll(t, func() bool {
+		s, _ := e.State(core.Live)
+		for _, d := range s.Devices {
+			if d.LastAttempt == 0 {
+				return false
+			}
+		}
+		return true
+	})
 	stats := r.Stats()
-	if peak.Load() != 2 || stats.Polls != 40 || stats.Rejected != 1 || stats.Failures != 2 || stats.WriteErrors != 0 {
+	if peak.Load() != 2 || stats.Polls != 40 || stats.Committed != 40 || stats.Timeouts != 1 || stats.Rejected != 1 || stats.Failures != 2 || stats.WriteErrors != 0 {
 		t.Fatal(stats, peak.Load())
 	}
 	state, _ := e.State(core.Live)

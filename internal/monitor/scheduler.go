@@ -92,6 +92,7 @@ type Registry struct {
 
 	busy            atomic.Int64
 	polls           atomic.Uint64
+	committed       atomic.Uint64
 	failures        atomic.Uint64
 	rejected        atomic.Uint64
 	writeErrors     atomic.Uint64
@@ -342,6 +343,9 @@ func (r *Registry) commit(done []completion) {
 	}
 	err := r.engine.applyBatch(batch, now)
 	r.lastWriteFailed.Store(err != nil)
+	if err == nil {
+		r.committed.Add(uint64(len(batch)))
+	}
 	if err != nil {
 		count := r.writeErrors.Add(1)
 		if count == 1 || count%100 == 0 {
@@ -352,6 +356,7 @@ func (r *Registry) commit(done []completion) {
 }
 
 type PollStats struct {
+	Committed       uint64 `json:"committed"`
 	Targets         int    `json:"targets"`
 	Limit           int    `json:"limit"`
 	Workers         int    `json:"workers"`
@@ -377,6 +382,6 @@ func (r *Registry) Stats() PollStats {
 			queued++
 		}
 	}
-	return PollStats{Targets: len(r.jobs), Limit: r.cfg.MaxTargets, Workers: r.cfg.Workers, Busy: r.busy.Load(), Queued: queued, PendingWrites: len(r.results),
+	return PollStats{Committed: r.committed.Load(), Targets: len(r.jobs), Limit: r.cfg.MaxTargets, Workers: r.cfg.Workers, Busy: r.busy.Load(), Queued: queued, PendingWrites: len(r.results),
 		Polls: r.polls.Load(), Failures: r.failures.Load(), Timeouts: r.timeouts.Load(), Rejected: r.rejected.Load(), WriteErrors: r.writeErrors.Load(), LastWriteFailed: r.lastWriteFailed.Load(), DelayMs: r.lagMillis.Load()}
 }
