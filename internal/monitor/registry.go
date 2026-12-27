@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/Ti2i1/SteadyNet/internal/collector"
@@ -56,21 +57,29 @@ type job struct {
 // Registry owns all scheduled targets. One worker per target prevents
 // overlapping cycles, with a shared cap on simultaneous network operations.
 type Registry struct {
-	ctx    context.Context
-	mu     sync.Mutex
-	jobs   map[string]job
-	wg     sync.WaitGroup
-	slots  chan struct{}
-	engine *Engine
-	closed bool
+	ctx     context.Context
+	mu      sync.Mutex
+	jobs    map[string]job
+	wg      sync.WaitGroup
+	slots   chan struct{}
+	engine  *Engine
+	closed  bool
+	poll    pollFunc
+	waiting atomic.Int64
 }
 
+type pollFunc func(context.Context, core.Target, time.Duration) core.Reading
+
 func StartRegistry(ctx context.Context, e *Engine) (*Registry, error) {
+	return startRegistry(ctx, e, pollTarget)
+}
+
+func startRegistry(ctx context.Context, e *Engine, poll pollFunc) (*Registry, error) {
 	targets, err := e.store.Targets()
 	if err != nil {
 		return nil, err
 	}
-	registry := &Registry{ctx: ctx, engine: e, slots: make(chan struct{}, 8), jobs: map[string]job{}}
+	registry := &Registry{poll: poll, ctx: ctx, engine: e, slots: make(chan struct{}, 8), jobs: map[string]job{}}
 	registry.mu.Lock()
 	defer registry.mu.Unlock()
 	for _, t := range targets {
@@ -107,13 +116,16 @@ func (r *Registry) schedule(t core.Target) {
 				return
 			case <-timer.C:
 			}
+			r.waiting.Add(1)
 			select {
 			case <-ctx.Done():
+				r.waiting.Add(-1)
 				return
 			case r.slots <- struct{}{}:
 			}
+			r.waiting.Add(-1)
 			start := time.Now()
-			result := pollTarget(ctx, t, interval)
+			result := r.poll(ctx, t, interval)
 			<-r.slots
 			r.mu.Lock()
 			if ctx.Err() != nil {
