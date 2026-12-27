@@ -41,7 +41,9 @@ func (a *App) StartReceivers(r *Receivers) error {
 			l.Close()
 		}
 	}()
-	if r.flows != "" || r.exporters != "" {
+	if (r.flows != "" || r.exporters != "") && a.Engine.FlowArchiveError() != nil {
+		log.Print("Flow archive could not be verified. Flow ingestion disabled to preserve stored data.")
+	} else if r.flows != "" || r.exporters != "" {
 		l, err := ingest.Listen(r.flows, r.exporters)
 		if err != nil {
 			return fmt.Errorf("flow receiver: %w", err)

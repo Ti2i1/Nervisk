@@ -52,7 +52,8 @@ type Row struct {
 	Volume
 }
 type Point struct {
-	Time int64 `json:"time"`
+	Discarded uint64 `json:"discarded,omitempty"`
+	Time      int64  `json:"time"`
 	Volume
 }
 type Report struct {
@@ -77,19 +78,22 @@ type key struct {
 	format   string
 }
 type bucket struct {
-	minute    int64
-	rows      map[key]Volume
-	discarded map[netip.Addr]uint64
+	generation, saved uint64
+	minute            int64
+	rows              map[key]Volume
+	discarded         map[netip.Addr]uint64
 }
 
 type Collector struct {
-	mu        sync.RWMutex
-	decoder   decoder // accessed only on the single receive loop
-	enabled   bool
-	bind      string
-	exporters []string
-	dropped   atomic.Uint64
-	ring      [history]bucket
+	flushMu              sync.Mutex
+	flushErrors, unsaved atomic.Uint64
+	mu                   sync.RWMutex
+	decoder              decoder // accessed only on the single receive loop
+	enabled              bool
+	bind                 string
+	exporters            []string
+	dropped              atomic.Uint64
+	ring                 [history]bucket
 }
 
 func (c *Collector) Dropped() uint64 { return c.dropped.Load() }
@@ -124,6 +128,9 @@ func (c *Collector) expire(minute int64) {
 	defer c.mu.Unlock()
 	for i := range c.ring {
 		if c.ring[i].minute <= minute-history || c.ring[i].minute > minute {
+			if c.ring[i].generation != c.ring[i].saved {
+				c.unsaved.Add(1)
+			}
 			c.ring[i] = bucket{}
 		}
 	}
@@ -142,8 +149,12 @@ func (c *Collector) record(exporter netip.Addr, format string, records []record,
 	defer c.mu.Unlock()
 	b := &c.ring[minute%history]
 	if b.minute != minute || b.rows == nil {
+		if b.generation != b.saved {
+			c.unsaved.Add(1)
+		}
 		*b = bucket{minute: minute, rows: make(map[key]Volume), discarded: make(map[netip.Addr]uint64)}
 	}
+	b.generation++
 	for _, r := range records {
 		k := key{r.endpoints, exporter, format}
 		v, ok := b.rows[k]
@@ -220,7 +231,7 @@ type portKey struct {
 }
 
 // Snapshot reports arrival-minute buckets, inclusive of the current minute.
-// There is no packet archive or database copy, even with live collection on.
+// Minute aggregates survive restarts. Raw datagrams are never retained.
 func (c *Collector) Snapshot(now time.Time, minutes int, exporter string) (Report, bool) {
 	if minutes != 5 && minutes != 15 && minutes != 60 {
 		return Report{}, false

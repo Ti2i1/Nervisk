@@ -139,6 +139,17 @@ func New(e *monitor.Engine, registry *monitor.Registry, hub *integration.Hub, as
 		v, err := e.Journal(r.Context(), q.Get("mode"), q.Get("kind"), severity, q.Get("search"))
 		answer(w, v, err)
 	})
+	mux.HandleFunc("GET /api/v1/flow-history", func(w http.ResponseWriter, r *http.Request) {
+		q := r.URL.Query()
+		start, err1 := strconv.ParseInt(q.Get("start"), 10, 64)
+		end, err2 := strconv.ParseInt(q.Get("end"), 10, 64)
+		if err1 != nil || err2 != nil {
+			answer(w, nil, monitor.ErrInvalid)
+			return
+		}
+		result, err := e.FlowHistory(r.Context(), start, end, q.Get("exporter"))
+		answer(w, result, err)
+	})
 	mux.HandleFunc("GET /api/v1/flows", func(w http.ResponseWriter, r *http.Request) {
 		q := r.URL.Query()
 		minutes, _ := strconv.Atoi(q.Get("minutes"))

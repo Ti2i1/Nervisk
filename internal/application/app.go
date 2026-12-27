@@ -99,5 +99,8 @@ func (a *App) Close() error {
 	a.cancel()
 	a.Registry.Close()
 	a.wg.Wait()
-	return a.store.Close()
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	err := a.Engine.FlushFlows(ctx)
+	return errors.Join(err, a.store.Close())
 }

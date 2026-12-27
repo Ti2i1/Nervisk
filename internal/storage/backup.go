@@ -65,6 +65,9 @@ func verifySnapshot(ctx context.Context, path string) error {
 		return errors.New("snapshot failed integrity check")
 	}
 	tables := []string{"samples", "targets", "alarms", "audit", "limits", "maintenance", "health", "watch_config", "events", "sensor_bins"}
+	if version >= 8 {
+		tables = append(tables, "flow_minutes")
+	}
 	if version >= 7 {
 		tables = append(tables, "sample_hours")
 	}

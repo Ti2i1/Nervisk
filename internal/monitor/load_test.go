@@ -290,6 +290,9 @@ func TestLoadScenario(t *testing.T) {
 	reg.Close()
 	jobs.Wait()
 	snapshot()
+	if err := engine.FlushFlows(t.Context()); err != nil {
+		t.Fatal(err)
+	}
 	if err := db.Close(); err != nil {
 		t.Fatal(err)
 	}
@@ -308,6 +311,15 @@ func TestLoadScenario(t *testing.T) {
 		t.Fatal("restart inventory", err)
 	}
 	reopen := time.Since(restart)
+	if next.FlowArchiveError() != nil {
+		t.Fatal(next.FlowArchiveError())
+	}
+	if rate > 0 && seconds < 3500 {
+		restored, _ := next.FlowCollector.Snapshot(time.Now(), 60, "")
+		if restored.Total.Records != received {
+			t.Fatal("flow count changed on restart", restored.Total.Records, received)
+		}
+	}
 	if err := second.Close(); err != nil {
 		t.Fatal(err)
 	}

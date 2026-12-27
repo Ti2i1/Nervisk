@@ -105,7 +105,7 @@ func (s *Store) Close() error {
 	return s.closeErr
 }
 
-const schemaVersion = 7
+const schemaVersion = 8
 
 // Versions 0 through 5 share the original idempotent upgrade to version 6.
 // Later versions each carry their own ordered DDL. Keep schema and version
@@ -165,6 +165,11 @@ var migrations = [...]struct {
  ) WITHOUT ROWID;
  CREATE INDEX sample_hours_time ON sample_hours(hour);
  CREATE INDEX closed_alarms_time ON alarms(closed) WHERE closed>0;`},
+	{8, `CREATE TABLE flow_minutes(
+ minute INTEGER PRIMARY KEY CHECK(minute>=0),
+ summary BLOB NOT NULL CHECK(length(summary) BETWEEN 1 AND 524288),
+ detail BLOB CHECK(detail IS NULL OR length(detail) BETWEEN 1 AND 1048576));
+ CREATE INDEX flow_detail_time ON flow_minutes(minute) WHERE detail IS NOT NULL;`},
 }
 
 func migrate(db *sql.DB, cacheMiB int) error {

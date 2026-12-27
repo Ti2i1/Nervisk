@@ -36,6 +36,8 @@ type network struct {
 	last      map[string]core.Counter
 }
 type Engine struct {
+	flowRestoreErr error
+	flushFailed    atomic.Bool
 	started        time.Time
 	lastSample     atomic.Int64
 	internalErrors atomic.Uint64
@@ -53,6 +55,12 @@ func New(store *storage.Store) (*Engine, error) {
 		return nil, err
 	}
 	e := &Engine{started: time.Now(), store: store, networks: map[string]*network{}, Watch: watch.New(config)}
+	restore, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	if err = e.FlowCollector.Restore(restore, store, e.started); err != nil {
+		e.flowRestoreErr = err
+		e.internalErrors.Add(1)
+	}
 	for _, mode := range []string{core.Live, core.Demo} {
 		limits, err := store.Limits(mode)
 		if err != nil {
@@ -313,6 +321,9 @@ func (e *Engine) publish(n *network, devices []core.Device, ts int64, record boo
 func (e *Engine) Run(ctx context.Context, report func(error)) {
 	ticker := time.NewTicker(Interval)
 	defer ticker.Stop()
+	flush := time.NewTicker(15 * time.Second)
+	defer flush.Stop()
+	var prunedMinute int64
 	space := time.NewTicker(30 * time.Second)
 	defer space.Stop()
 	gc := time.NewTicker(time.Hour)
@@ -323,6 +334,22 @@ func (e *Engine) Run(ctx context.Context, report func(error)) {
 			return
 		case <-ticker.C:
 			if err := e.Tick(ctx, time.Now()); err != nil {
+				e.internalErrors.Add(1)
+				report(err)
+			}
+		case at := <-flush.C:
+			if ctx.Err() != nil {
+				return
+			}
+			err := e.FlushFlows(ctx)
+			minute := at.Unix() / 60
+			if err == nil && minute != prunedMinute {
+				err = e.store.PruneFlows(ctx, minute)
+				if err == nil {
+					prunedMinute = minute
+				}
+			}
+			if err != nil && ctx.Err() == nil {
 				e.internalErrors.Add(1)
 				report(err)
 			}

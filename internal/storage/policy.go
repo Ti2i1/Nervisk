@@ -95,6 +95,9 @@ func (s *Store) Maintain(ctx context.Context, now int64) error {
 	if s.Space().Low {
 		return ErrLowSpace
 	}
+	if err := s.PruneFlows(ctx, now/60); err != nil {
+		return err
+	}
 	b := s.budget
 	before := func(days int) int64 { return now - int64(days)*day }
 	hour := func(days int) int64 { return before(days) / 3600 * 3600 }
