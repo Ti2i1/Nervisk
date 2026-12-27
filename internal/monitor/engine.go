@@ -27,11 +27,12 @@ var ErrInvalid = errors.New("Invalid input")
 
 type key struct{ device, port, rule string }
 type network struct {
-	state  core.State
-	limits map[string]int
-	active map[key]bool
-	links  map[string][]core.Link
-	last   map[string]core.Counter
+	state     core.State
+	positions map[string]int
+	limits    map[string]int
+	active    map[key]bool
+	links     map[string][]core.Link
+	last      map[string]core.Counter
 }
 type Engine struct {
 	Watch         *watch.Monitor
@@ -58,8 +59,8 @@ func New(store *storage.Store) (*Engine, error) {
 			return nil, err
 		}
 		n := &network{
-			state:  core.State{Mode: mode, Interval: int(Interval / time.Second), Devices: []core.Device{}, Links: []core.Link{}, Alarms: alarms},
-			limits: limits, active: map[key]bool{}, links: map[string][]core.Link{}, last: map[string]core.Counter{},
+			state:     core.State{Mode: mode, Interval: int(Interval / time.Second), Devices: []core.Device{}, Links: []core.Link{}, Alarms: alarms},
+			positions: map[string]int{}, limits: limits, active: map[key]bool{}, links: map[string][]core.Link{}, last: map[string]core.Counter{},
 		}
 		for _, a := range alarms {
 			if a.Closed == 0 {
@@ -100,15 +101,33 @@ func (e *Engine) Tick(ctx context.Context, now time.Time) error {
 
 // Stage makes an initial placeholder visible without recording a measurement.
 func (e *Engine) Stage(r core.Reading, interval time.Duration) error {
+	return e.stage([]observation{{r, interval}})
+}
+
+type observation struct {
+	reading  core.Reading
+	interval time.Duration
+}
+
+func (e *Engine) stage(batch []observation) error {
+	if len(batch) == 0 {
+		return nil
+	}
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	n := e.networks[core.Live]
-	d := r.Device
-	d.Interval = int(interval / time.Second)
-	if err := e.publish(n, []core.Device{d}, time.Now().Unix(), false); err != nil {
+	devices := make([]core.Device, len(batch))
+	for i, x := range batch {
+		d := x.reading.Device
+		d.Interval = int(x.interval / time.Second)
+		devices[i] = d
+	}
+	if err := e.publish(n, devices, time.Now().Unix(), false); err != nil {
 		return err
 	}
-	n.links[d.ID] = r.Links
+	for _, x := range batch {
+		n.links[x.reading.Device.ID] = x.reading.Links
+	}
 	n.rebuildLinks()
 	return nil
 }
@@ -116,18 +135,61 @@ func (e *Engine) Stage(r core.Reading, interval time.Duration) error {
 // Apply takes ownership of a collector result. A failed poll can preserve the
 // last known inventory, but it can never reuse the previous rate as live data.
 func (e *Engine) Apply(r core.Reading, now time.Time, interval time.Duration) error {
+	return e.applyBatch([]observation{{r, interval}}, now)
+}
+
+// The scheduler provides at most one result per device. Commit the entire
+// batch before advancing counter baselines or replacing the live inventory.
+func (e *Engine) applyBatch(batch []observation, now time.Time) error {
+	if len(batch) == 0 {
+		return nil
+	}
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	n := e.networks[core.Live]
-	d := r.Device
-	d.Interval = int(interval / time.Second)
-	var old *core.Device
-	for i := range n.state.Devices {
-		if n.state.Devices[i].ID == d.ID {
-			old = &n.state.Devices[i]
-			break
+	devices := make([]core.Device, len(batch))
+	previous := make([][]core.Port, len(batch))
+	changed := false
+	for i, x := range batch {
+		r := &batch[i].reading
+		var old *core.Device
+		if idx, ok := n.positions[r.Device.ID]; ok {
+			old = &n.state.Devices[idx]
+			previous[i] = old.Ports
+		}
+		d := n.prepare(r, old, now, x.interval)
+		devices[i] = d
+		if old == nil || old.Name != d.Name || old.Address != d.Address ||
+			!slices.Equal(old.Details, d.Details) || !slices.Equal(n.links[d.ID], r.Links) {
+			changed = true
 		}
 	}
+	if err := e.publish(n, devices, now.Unix(), true); err != nil {
+		return err
+	}
+	for i, x := range batch {
+		d := devices[i]
+		for _, p := range previous[i] {
+			delete(n.last, p.ID)
+		}
+		for _, p := range d.Ports {
+			if c, ok := x.reading.Counters[p.ID]; ok && p.Status == "up" {
+				n.last[p.ID] = c
+			}
+		}
+		if changed {
+			n.links[d.ID] = slices.Clone(x.reading.Links)
+		}
+	}
+	if changed {
+		n.rebuildLinks()
+	}
+	return nil
+}
+
+func (n *network) prepare(r *core.Reading, old *core.Device, now time.Time, interval time.Duration) core.Device {
+	d := r.Device
+	d.Interval = int(interval / time.Second)
 	if old != nil && (d.Status == "down" || d.Status == "unknown") {
 		if d.LastSeen == 0 || d.Latency == nil {
 			d.LastSeen = old.LastSeen
@@ -167,32 +229,12 @@ func (e *Engine) Apply(r core.Reading, now time.Time, interval time.Duration) er
 			p.Point = core.Rate(n.last[p.ID], c, p.Speed, interval*3)
 		}
 	}
-	if err := e.publish(n, []core.Device{d}, now.Unix(), true); err != nil {
-		return err
-	}
-	if old != nil {
-		for _, p := range old.Ports {
-			delete(n.last, p.ID)
-		}
-	}
-	for _, p := range d.Ports {
-		if c, ok := r.Counters[p.ID]; ok && p.Status == "up" {
-			n.last[p.ID] = c
-		}
-	}
-	// Counters and sensor readings change much more often than the fields
-	// used by rebuildLinks to resolve configured and discovered neighbors.
-	if old == nil || old.Name != d.Name || old.Address != d.Address ||
-		!slices.Equal(old.Details, d.Details) || !slices.Equal(n.links[d.ID], r.Links) {
-		n.links[d.ID] = slices.Clone(r.Links)
-		n.rebuildLinks()
-	}
-	return nil
+	return d
 }
 
 func (e *Engine) publish(n *network, devices []core.Device, ts int64, record bool) error {
 	changes := []core.Decision{}
-	next := slices.Clone(n.state.Devices)
+
 	for i := range devices {
 		d := &devices[i]
 		if d.Ports == nil {
@@ -217,12 +259,6 @@ func (e *Engine) publish(n *network, devices []core.Device, ts int64, record boo
 			if c.Breach && !n.active[k] || c.Clear && n.active[k] {
 				changes = append(changes, c)
 			}
-		}
-		idx := slices.IndexFunc(next, func(x core.Device) bool { return x.ID == d.ID })
-		if idx < 0 {
-			next = append(next, *d)
-		} else {
-			next[idx] = *d
 		}
 	}
 	var samples []core.Device
@@ -249,7 +285,14 @@ func (e *Engine) publish(n *network, devices []core.Device, ts int64, record boo
 			}
 		}
 	}
-	n.state.Devices = next
+	for _, d := range devices {
+		if idx, ok := n.positions[d.ID]; ok {
+			n.state.Devices[idx] = d
+		} else {
+			n.positions[d.ID] = len(n.state.Devices)
+			n.state.Devices = append(n.state.Devices, d)
+		}
+	}
 	n.state.Time = max(ts, n.state.Time)
 	return nil
 }
@@ -284,6 +327,9 @@ func (e *Engine) networkState(mode string) (core.State, error) {
 		return core.State{}, ErrInvalid
 	}
 	state := n.state
+	// Clone the top-level inventory once per read, instead of once for every
+	// incoming measurement. Published device slices remain immutable.
+	state.Devices = slices.Clone(state.Devices)
 	e.mu.RUnlock()
 	return state, nil
 }

@@ -252,6 +252,10 @@ func (e *Engine) remove(t core.Target) error {
 	}
 	n := e.networks[core.Live]
 	n.state.Devices = slices.DeleteFunc(slices.Clone(n.state.Devices), func(d core.Device) bool { return d.ID == t.ID })
+	delete(n.positions, t.ID)
+	for i, d := range n.state.Devices {
+		n.positions[d.ID] = i
+	}
 	n.state.Windows = slices.DeleteFunc(slices.Clone(n.state.Windows), func(m core.Maintenance) bool { return m.Device == t.ID })
 	delete(n.links, t.ID)
 	n.rebuildLinks()
