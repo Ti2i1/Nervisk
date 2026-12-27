@@ -9,17 +9,31 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 
 	"github.com/Ti2i1/SteadyNet/internal/core"
 	_ "modernc.org/sqlite"
 )
 
-type Store struct{ db *sql.DB }
+type Store struct {
+	db        *sql.DB
+	path      string
+	owner     *os.File
+	closeOnce sync.Once
+	closeErr  error
+}
 
-var ErrNotFound = errors.New("Record not found")
+var (
+	ErrNotFound = errors.New("Record not found")
+	ErrInUse    = errors.New("another SteadyNet process owns this database, connect to that service instead")
+)
 
 func Open(path string) (*Store, error) {
+	s := &Store{path: path}
 	if path != ":memory:" {
+		if strings.ContainsAny(path, "?\x00") || strings.HasPrefix(path, "file:") {
+			return nil, errors.New("expected a local database path")
+		}
 		if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
 			return nil, err
 		}
@@ -27,20 +41,36 @@ func Open(path string) (*Store, error) {
 		if err != nil {
 			return nil, err
 		}
-		if err = f.Close(); err != nil {
+		if err = claim(f); err != nil {
+			f.Close()
 			return nil, err
 		}
+		s.owner = f
 	}
 	db, err := sql.Open("sqlite", path)
 	if err != nil {
+		s.Close()
 		return nil, err
 	}
+	s.db = db
 	db.SetMaxOpenConns(1)
 	if err = migrate(db); err != nil {
-		db.Close()
+		s.Close()
 		return nil, err
 	}
-	return &Store{db}, nil
+	return s, nil
+}
+
+func (s *Store) Close() error {
+	s.closeOnce.Do(func() {
+		if s.db != nil {
+			s.closeErr = s.db.Close()
+		}
+		if s.owner != nil {
+			s.closeErr = errors.Join(s.closeErr, s.owner.Close())
+		}
+	})
+	return s.closeErr
 }
 
 func migrate(db *sql.DB) error {
@@ -106,7 +136,6 @@ func migrate(db *sql.DB) error {
  PRAGMA user_version=6; COMMIT;`)
 	return err
 }
-func (s *Store) Close() error { return s.db.Close() }
 
 func (s *Store) Limits(mode string) (map[string]int, error) {
 	out := make(map[string]int)
