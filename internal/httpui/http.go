@@ -1,17 +1,14 @@
-// Package httpui is the optional loopback-only browser transport.
-// The desktop application uses native IPC and never starts this server.
+// Package httpui serves the loopback management API and optional web console.
 package httpui
 
 import (
-	"crypto/subtle"
 	"encoding/json"
 	"errors"
 	"io"
 	"io/fs"
-	"log"
+	"log/slog"
 	"net/http"
 	"strconv"
-	"strings"
 
 	"github.com/Ti2i1/SteadyNet/internal/core"
 	"github.com/Ti2i1/SteadyNet/internal/integration"
@@ -20,6 +17,10 @@ import (
 )
 
 func New(e *monitor.Engine, registry *monitor.Registry, hub *integration.Hub, assets fs.FS, host, token string) http.Handler {
+	return NewWithAccess(e, registry, hub, assets, Access{Host: host, Token: token})
+}
+
+func NewWithAccess(e *monitor.Engine, registry *monitor.Registry, hub *integration.Hub, assets fs.FS, access Access) http.Handler {
 	mux := http.NewServeMux()
 	answer := func(w http.ResponseWriter, data any, err error) {
 		w.Header().Set("Content-Type", "application/json")
@@ -40,7 +41,7 @@ func New(e *monitor.Engine, registry *monitor.Registry, hub *integration.Hub, as
 				status = http.StatusBadRequest
 				msg = err.Error()
 			default:
-				log.Printf("API: %v", err)
+				slog.Error("management request failed", "low_space", errors.Is(err, storage.ErrLowSpace))
 			}
 			w.WriteHeader(status)
 			data = map[string]string{"error": msg}
@@ -174,7 +175,7 @@ func New(e *monitor.Engine, registry *monitor.Registry, hub *integration.Hub, as
 	mux.HandleFunc("POST /api/v1/targets", func(w http.ResponseWriter, r *http.Request) {
 		var in core.Enrollment
 		if decode(w, r, &in) {
-			if in.Target.Protocol == "snmp" || in.Secret != (core.Secret{}) {
+			if !access.Native && (in.Target.Protocol == "snmp" || in.Secret != (core.Secret{})) {
 				answer(w, nil, monitor.ErrInvalid)
 				return
 			}
@@ -188,20 +189,9 @@ func New(e *monitor.Engine, registry *monitor.Registry, hub *integration.Hub, as
 			answer(w, true, registry.Remove(in.ID))
 		}
 	})
-	mux.Handle("GET /", http.FileServer(http.FS(assets)))
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Cache-Control", "no-store")
-		w.Header().Set("X-Content-Type-Options", "nosniff")
-		w.Header().Set("Referrer-Policy", "no-referrer")
-		w.Header().Set("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'none'")
-		if r.Host != host || r.Header.Get("Origin") != "" && r.Header.Get("Origin") != "http://"+host {
-			http.Error(w, "Forbidden", http.StatusForbidden)
-			return
-		}
-		if strings.HasPrefix(r.URL.Path, "/api/") && (token == "" || subtle.ConstantTimeCompare([]byte(r.Header.Get("Authorization")), []byte("Bearer "+token)) != 1) {
-			http.Error(w, "Unauthorized", http.StatusUnauthorized)
-			return
-		}
-		mux.ServeHTTP(w, r)
-	})
+	if !access.Native && assets != nil {
+		mux.Handle("GET /", http.FileServer(http.FS(assets)))
+	}
+	access.management(mux, answer, decode)
+	return access.protect(mux)
 }

@@ -1,4 +1,4 @@
-// Package application owns the lifecycle common to the native and service binaries.
+// Package application owns the service lifecycle and the sole writable database.
 package application
 
 import (
@@ -17,6 +17,7 @@ import (
 )
 
 type App struct {
+	dir          string
 	ctx          context.Context
 	Engine       *monitor.Engine
 	Integrations *integration.Hub
@@ -55,7 +56,7 @@ func OpenWithOptions(parent context.Context, dir string, opts Options) (*App, er
 		return nil, err
 	}
 	ctx, cancel := context.WithCancel(parent)
-	a := &App{ctx: ctx, Engine: engine, store: store, cancel: cancel}
+	a := &App{dir: dir, ctx: ctx, Engine: engine, store: store, cancel: cancel}
 	a.Registry, err = monitor.StartRegistryWithConfig(ctx, engine, opts.Poll)
 	if err != nil {
 		cancel()
