@@ -42,6 +42,7 @@ jobs:
       - name: Validate documentation and build the embedded console
         run: |
           python tests/docs.py
+          python tests/compare.py docs/foundation/before.jsonl docs/foundation/after.jsonl --check docs/foundation/RESULTS.md
           npm --prefix frontend ci
           npm --prefix frontend run check
           npm --prefix frontend run build

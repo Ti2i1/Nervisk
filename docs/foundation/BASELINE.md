@@ -1,6 +1,6 @@
 # Nervisk 0.2 foundation baseline
 
-Nervisk is the working name. The product, repository, data paths and MIT license remain SteadyNet.
+Nervisk is the working name. The original application identifiers and data paths still use SteadyNet. See the [before and after measurements](RESULTS.md) and [MIT license](../../LICENSE).
 
 ## Starting point
 

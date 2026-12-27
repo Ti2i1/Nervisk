@@ -31,7 +31,7 @@
 | 🟣 History | Seven days of raw port data and 30 days of total history by default. Older readings use hourly weighted averages. |
 | 🟠 Flows | Recent rankings survive restarts. The standard profile retains per-exporter minute totals for 24 hours. Packet payloads are never archived. |
 
-The admission ceiling is not a hardware rating. Compare the [baseline measurements](docs/foundation/BASELINE.md) with your own workload using `python tests/load.py`. The [architecture decisions](docs/foundation/DECISIONS.md) explain the choice of Go, Wails, Svelte and SQLite.
+The admission ceiling is not a hardware rating. In a 16-second Windows simulation with 1,000 targets, inventory JSON p95 fell from 348 to 16 ms and peak goroutines from 1,009 to 20. Polling delay p95 rose from 7 to 11 ms. [Compare all five scenarios and their limits](docs/foundation/RESULTS.md) or run `python tests/load.py`. The [architecture decisions](docs/foundation/DECISIONS.md) explain the choice of Go, Wails, Svelte and SQLite.
 
 ## Start monitoring
 
