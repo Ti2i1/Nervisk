@@ -128,7 +128,7 @@ func (a *deviceAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			fail(403, "Read-only key")
 			return
 		}
-		if t, _, err := mime.ParseMediaType(r.Header.Get("Content-Type")); err != nil || t != "application/json" {
+		if t, _, err := mime.ParseMediaType(r.Header.Get("Content-Type")); err != nil || t != "application/json" || len(r.Header.Values("Content-Type")) != 1 {
 			fail(415, "Expected application/json")
 			return
 		}

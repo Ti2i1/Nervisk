@@ -49,7 +49,10 @@ func decodeSensors(r io.Reader) ([]core.Sensor, error) {
 		}
 		values[id] = number
 	}
-	if token, err := dec.Token(); err != nil || token != json.Delim('}') || len(values) == 0 || dec.Decode(new(any)) != io.EOF {
+	if token, err := dec.Token(); err != nil || token != json.Delim('}') || len(values) == 0 {
+		return nil, errPayload
+	}
+	if _, err := dec.Token(); err != io.EOF {
 		return nil, errPayload
 	}
 	sensors := make([]core.Sensor, 0, len(values))

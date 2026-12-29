@@ -73,7 +73,7 @@ A successful POST returns the same live summary as `GET /api/v1/status`. Use tha
 
 ## Measurements and status
 
-Send a JSON object up to 1,024 bytes with one or more distinct numeric fields. Send all currently available values in each report. Missing fields are omitted from the latest reading. Zero is a valid measurement.
+Send exactly one Content-Type header with the value application/json. Send a JSON object up to 1,024 bytes with one or more distinct numeric fields. Send all currently available values in each report. Missing fields are omitted from the latest reading. Zero is a valid measurement.
 
 | Field | Unit | Inclusive range |
 | --- | --- | --- |
