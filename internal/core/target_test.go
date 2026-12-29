@@ -6,7 +6,7 @@ import (
 )
 
 func TestTarget(t *testing.T) {
-	for _, h := range []string{"127.0.0.1", "::1", "router.net", "2001:db8::40", "core-sw"} {
+	for _, h := range []string{"127.0.0.1", "::1", "router.net", "2001:db8::40", "core-sw", "router.example."} {
 		if !HostOK(h) {
 			t.Fatal(h)
 		}
